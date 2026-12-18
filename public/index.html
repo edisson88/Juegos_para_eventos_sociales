@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Juegos para Eventos Sociales</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --stop-accent: #dc2626;
+      --stop-soft: #fef2f2;
+      --charadas-accent: #2563eb;
+      --charadas-accent-2: #e11d48;
+      --charadas-soft: #eff6ff;
+      --green: #16a34a;
+      --green-bg: #dcfce7;
+      --shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px 40px;
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #e0e7ff;
+      color: #3730a3;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .hero h1 {
+      font-size: clamp(1.75rem, 5vw, 2.4rem);
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      margin-bottom: 8px;
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 1rem;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    /* Barra de red Wi-Fi */
+    .share-bar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin: 0 auto 24px;
+      max-width: 680px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+
+    .share-info {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.9rem;
+    }
+
+    .share-url {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: #f1f5f9;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-weight: 700;
+      color: #1e293b;
+      font-size: 0.88rem;
+    }
+
+    .copy-btn {
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .copy-btn:hover {
+      background: #e2e8f0;
+    }
+
+    /* Grid de juegos */
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+
+    @media (max-width: 720px) {
+      .games-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .game-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .game-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 18px 36px rgba(15, 23, 42, 0.12);
+    }
+
+    .game-banner {
+      padding: 22px 22px 18px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .game-banner.stop {
+      background: linear-gradient(135deg, #dc2626, #b91c1c);
+    }
+
+    .game-banner.charadas {
+      background: linear-gradient(135deg, #2563eb, #e11d48);
+    }
+
+    .game-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .game-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.75rem;
+      flex-shrink: 0;
+    }
+
+    .game-banner h2 {
+      font-size: 1.4rem;
+      font-weight: 900;
+      line-height: 1.15;
+    }
+
+    .game-banner .subtitle {
+      font-size: 0.85rem;
+      opacity: 0.9;
+      font-weight: 600;
+    }
+
+    .game-body {
+      padding: 20px 22px 22px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 14px;
+    }
+
+    .game-desc {
+      color: #475569;
+      font-size: 0.95rem;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .tag {
+      background: #f1f5f9;
+      color: #334155;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .live-status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #475569;
+      margin-top: auto;
+    }
+
+    .live-status.active {
+      background: var(--green-bg);
+      border-color: #86efac;
+      color: #14532d;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #94a3b8;
+      display: inline-block;
+      margin-right: 6px;
+    }
+
+    .live-status.active .status-dot {
+      background: var(--green);
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.25);
+    }
+
+    .play-link {
+      display: block;
+      text-align: center;
+      text-decoration: none;
+      padding: 14px 18px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 1rem;
+      color: #fff;
+      transition: filter 0.14s ease, transform 0.08s ease;
+    }
+
+    .play-link:hover {
+      filter: brightness(0.94);
+    }
+
+    .play-link:active {
+      transform: scale(0.98);
+    }
+
+    .play-link.stop {
+      background: #dc2626;
+    }
+
+    .play-link.charadas {
+      background: #2563eb;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section class="hero">
+      <div class="hero-pill">📶 Red Local Wi-Fi · Sin Internet</div>
+      <h1>Juegos para Eventos Sociales</h1>
+      <p>Escoge un juego para entrar desde tu celular o computador. Todos los juegos corren en esta misma dirección.</p>
+    </section>
+
+    <div class="share-bar">
+      <div class="share-info">
+        <span><strong>Enlace para invitar:</strong></span>
+        <span id="shareUrl" class="share-url">Cargando...</span>
+      </div>
+      <button type="button" id="copyUrlBtn" class="copy-btn">📋 Copiar enlace</button>
+    </div>
+
+    <section class="games-grid">
+      <!-- Tarjeta 1: STOP -->
+      <article class="game-card">
+        <div class="game-banner stop">
+          <div class="game-title-wrap">
+            <div class="game-icon">✋</div>
+            <div>
+              <h2>¡STOP!</h2>
+              <div class="subtitle">Rapidez mental y vocabulario</div>
+            </div>
+          </div>
+        </div>
+        <div class="game-body">
+          <p class="game-desc">
+            Escribe palabras por cada categoría que empiecen con la letra sorteada antes que los demás. Incluye validación ortográfica automática en español al presionar STOP.
+          </p>
+          <div class="tags">
+            <span class="tag">Todos contra todos</span>
+            <span class="tag">📚 Diccionario español</span>
+            <span class="tag">Categorías editables</span>
+          </div>
+          <div id="status-stop" class="live-status">
+            <span><span class="status-dot"></span><span class="status-label">Disponible</span></span>
+            <span class="status-players">0 jugadores</span>
+          </div>
+          <a href="/stop/" class="play-link stop">Entrar a ¡STOP! →</a>
+        </div>
+      </article>
+
+      <!-- Tarjeta 2: Charadas -->
+      <article class="game-card">
+        <div class="game-banner charadas">
+          <div class="game-title-wrap">
+            <div class="game-icon">🎭</div>
+            <div>
+              <h2>¡Charadas!</h2>
+              <div class="subtitle">Grupo A vs Grupo B</div>
+            </div>
+          </div>
+        </div>
+        <div class="game-body">
+          <p class="game-desc">
+            Escoge tu grupo y toma turnos para actuar y adivinar contrarreloj. Juega con combinaciones aleatorias de Sustantivo + Adjetivo o con el banco de categorías y frases propias.
+          </p>
+          <div class="tags">
+            <span class="tag">🔵 Grupo A vs 🔴 Grupo B</span>
+            <span class="tag">🎲 Sustantivo + Adjetivo</span>
+            <span class="tag">🗂️ Categorías</span>
+          </div>
+          <div id="status-charadas" class="live-status">
+            <span><span class="status-dot"></span><span class="status-label">Disponible</span></span>
+            <span class="status-players">0 jugadores</span>
+          </div>
+          <a href="/charadas/" class="play-link charadas">Entrar a ¡Charadas! →</a>
+        </div>
+      </article>
+    </section>
+
+    <footer>
+      Tip: Puedes cambiar de juego en cualquier momento usando el botón <strong>← Menú</strong> en la esquina superior izquierda.
+    </footer>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const menuSocket = io('/menu');
+    const shareUrlEl = document.getElementById('shareUrl');
+    const copyUrlBtn = document.getElementById('copyUrlBtn');
+
+    let bestShareUrl = window.location.origin;
+    shareUrlEl.textContent = bestShareUrl;
+
+    function updateStatusCard(game) {
+      const box = document.getElementById(`status-${game.id}`);
+      if (!box) return;
+      const isActive = game.playersCount > 0;
+      box.classList.toggle('active', isActive);
+      const labelEl = box.querySelector('.status-label');
+      const playersEl = box.querySelector('.status-players');
+      if (labelEl) labelEl.textContent = game.phaseLabel || 'Disponible';
+      if (playersEl) {
+        playersEl.textContent = `${game.playersCount} ${game.playersCount === 1 ? 'jugador' : 'jugadores'}`;
+      }
+    }
+
+    function applyPayload(payload) {
+      if (!payload) return;
+
+      // Si el usuario abrió localhost en la PC servidor, mostrar la IP Wi-Fi real para compartir fácil
+      if (
+        (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') &&
+        Array.isArray(payload.urls) &&
+        payload.urls.length > 0
+      ) {
+        bestShareUrl = payload.urls[0].url;
+      } else {
+        bestShareUrl = window.location.origin;
+      }
+      shareUrlEl.textContent = bestShareUrl;
+
+      if (Array.isArray(payload.games)) {
+        payload.games.forEach(updateStatusCard);
+      }
+    }
+
+    menuSocket.on('games-status', (payload) => {
+      applyPayload(payload);
+    });
+
+    copyUrlBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(bestShareUrl);
+        copyUrlBtn.textContent = '✅ ¡Copiado!';
+        setTimeout(() => {
+          copyUrlBtn.textContent = '📋 Copiar enlace';
+        }, 1800);
+      } catch (_) {
+        // Fallback para HTTP en celulares donde clipboard API puede estar restringida
+        const tmp = document.createElement('input');
+        tmp.value = bestShareUrl;
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand('copy');
+        document.body.removeChild(tmp);
+        copyUrlBtn.textContent = '✅ ¡Copiado!';
+        setTimeout(() => {
+          copyUrlBtn.textContent = '📋 Copiar enlace';
+        }, 1800);
+      }
+    });
+  </script>
+</body>
+</html>

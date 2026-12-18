@@ -3,11 +3,18 @@
   "version": "1.0.0",
   "description": "Colección de juegos multijugador locales para eventos sociales en red Wi-Fi",
   "private": true,
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
-    "stop": "node stop-local/server.js"
+    "start": "node server.js",
+    "stop": "node stop-local/server.js",
+    "charadas": "node charadas-local/server.js"
   },
   "dependencies": {
+    "dictionary-es": "^4.0.0",
     "express": "^4.21.2",
+    "nspell": "^2.1.5",
     "socket.io": "^4.8.1"
   }
 }

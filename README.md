@@ -8,10 +8,17 @@ Todas las dependencias de Node.js viven en la raíz del proyecto para compartirl
 
 ```text
 Juegos_para_eventos_sociales/
-├── package.json       # Dependencias compartidas y scripts para lanzar cada juego
+├── package.json       # Dependencias compartidas y scripts para lanzar el menú o cada juego
+├── server.js          # Servidor unificado con menú principal (/) y todos los juegos en la misma IP
+├── public/            # Interfaz del menú principal
 ├── node_modules/      # Dependencias instaladas en la raíz (ignorado por Git)
-└── stop-local/        # Juego ¡STOP! multijugador local
+├── stop-local/        # Juego ¡STOP! multijugador local (/stop)
+│   ├── server.js
+│   ├── spellchecker.js
+│   └── public/
+└── charadas-local/    # Juego ¡Charadas! por equipos (/charadas)
     ├── server.js
+    ├── wordbank.js
     └── public/
 ```
 
@@ -27,6 +34,22 @@ En la raíz del proyecto, instala las dependencias compartidas:
 ```bash
 npm install
 ```
+
+## Inicio rápido (Menú unificado en una sola IP)
+
+Para lanzar **todos los juegos a la vez** en la misma dirección IP con un menú principal:
+
+```bash
+npm start
+```
+
+En la consola aparecerá la URL de tu red Wi-Fi (por ejemplo `http://192.168.x.x:3000`). Compártela con todos los jugadores para que escojan el juego desde el menú:
+
+- **Menú principal:** `http://<tu-ip>:3000/`
+- **¡STOP!:** `http://<tu-ip>:3000/stop`
+- **¡Charadas!:** `http://<tu-ip>:3000/charadas`
+
+*(También puedes lanzar cada juego por separado con `npm run stop` o `npm run charadas`.)*
 
 ## Juegos disponibles
 
@@ -50,6 +73,27 @@ Juego multijugador del clásico **Stop** en red local.
 3. Comparte la URL de **Red Wi-Fi** con tus compañeros para que ingresen desde el navegador de su celular o PC.
 
 - **Anfitrión (★):** El primer jugador que ingresa a la sala recibe el rol de anfitrión para editar categorías, iniciar rondas, validar/anular palabras y reiniciar la partida. Si se desconecta, el rol pasa automáticamente al siguiente jugador.
+
+### ¡Charadas! (`charadas-local`)
+
+Juego multijugador de **Charadas por equipos** (**Grupo A** vs **Grupo B**) en red local.
+
+1. Inicia el servidor desde la raíz del proyecto:
+
+   ```bash
+   npm run charadas
+   ```
+
+2. Comparte la URL de **Red Wi-Fi** con todos los jugadores para que ingresen y elijan su grupo (**Grupo A** o **Grupo B**).
+
+- **Turnos y roles:** Los turnos se alternan entre Grupo A y Grupo B rotando automáticamente quién actúa.
+  - **🎭 Actor:** Ve la tarjeta secreta y marca aciertos o saltos.
+  - **🤔 Adivinadores:** Compañeros del equipo activo (no ven la palabra secreta, solo la pista de categoría/modo y el cronómetro).
+  - **👀 Jurado:** Equipo contrario (puede desplegar la palabra secreta con un botón para vigilar el turno sin mostrar su pantalla).
+- **Modos de palabras:**
+  - **🎲 Sustantivo + Adjetivo aleatorio:** Combina sustantivos y adjetivos con concordancia de género en español (ej. *Elefante borracho*, *Abuela karateca*).
+  - **🗂️ Banco por Categorías:** Películas y Series, Acciones y Situaciones, Profesiones, Animales, Objetos y Lugares, más frases personalizadas del grupo.
+  - **🔀 Mixto:** Combina ambos modos en cada turno.
 
 ## Cómo agregar un nuevo juego
 

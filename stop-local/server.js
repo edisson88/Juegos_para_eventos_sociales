@@ -10,11 +10,7 @@ const {
   addCustomWord
 } = require('./spellchecker');
 
-const app = express();
-const server = http.createServer(app);
-const io = new Server(server);
-
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 const HOST = '0.0.0.0';
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 const DEFAULT_CATEGORIES = [
@@ -27,27 +23,6 @@ const DEFAULT_CATEGORIES = [
   'Cosa'
 ];
 
-app.use(express.static(path.join(__dirname, 'public')));
-
-// Estado del juego en memoria
-let state = {
-  phase: 'lobby', // 'lobby' | 'playing' | 'review'
-  categories: [...DEFAULT_CATEGORIES],
-  players: [], // { id, name, score }
-  usedLetters: [],
-  currentLetter: null,
-  roundNumber: 0,
-  stoppedBy: null,
-  roundParticipants: [], // { id, name } snapshot al momento del STOP
-  answers: {}, // { [playerId]: { [catIndex]: string } }
-  overrides: {}, // { [playerId]: { [catIndex]: boolean } }
-  pointsApplied: false,
-  settings: {
-    dictionaryCheck: true,
-    strictAccents: false
-  }
-};
-
 function normalizeText(str) {
   if (!str || typeof str !== 'string') return '';
   return str
@@ -58,9 +33,47 @@ function normalizeText(str) {
     .replace(/\s+/g, ' ');
 }
 
-function getHostId() {
-  return state.players.length > 0 ? state.players[0].id : null;
-}
+function attachStop(app, io, options = {}) {
+  const { mountPath = '/stop', namespace = '/stop', onStatusChange } = options;
+  const nsp = io.of(namespace);
+
+  app.use(mountPath, express.static(path.join(__dirname, 'public')));
+
+  // Estado del juego en memoria
+  let state = {
+    phase: 'lobby', // 'lobby' | 'playing' | 'review'
+    categories: [...DEFAULT_CATEGORIES],
+    players: [], // { id, name, score }
+    usedLetters: [],
+    currentLetter: null,
+    roundNumber: 0,
+    stoppedBy: null,
+    roundParticipants: [], // { id, name } snapshot al momento del STOP
+    answers: {}, // { [playerId]: { [catIndex]: string } }
+    overrides: {}, // { [playerId]: { [catIndex]: boolean } }
+    pointsApplied: false,
+    settings: {
+      dictionaryCheck: true,
+      strictAccents: false
+    }
+  };
+
+  function getSummary() {
+    const phaseLabels = {
+      lobby: state.players.length > 0 ? 'En sala de espera' : 'Disponible',
+      playing: `Ronda ${state.roundNumber} (Letra ${state.currentLetter || '?'})`,
+      review: `Revisando ronda ${state.roundNumber}`
+    };
+    return {
+      playersCount: state.players.length,
+      phase: state.phase,
+      phaseLabel: phaseLabels[state.phase] || 'Disponible'
+    };
+  }
+
+  function getHostId() {
+    return state.players.length > 0 ? state.players[0].id : null;
+  }
 
 function pickRandomLetter() {
   let available = ALPHABET.filter((l) => !state.usedLetters.includes(l));
@@ -192,9 +205,12 @@ function getPublicState() {
   };
 }
 
-function broadcastState() {
-  io.emit('state-update', getPublicState());
-}
+  function broadcastState() {
+    nsp.emit('state-update', getPublicState());
+    if (typeof onStatusChange === 'function') {
+      onStatusChange(getSummary());
+    }
+  }
 
 function startNewRound() {
   state.currentLetter = pickRandomLetter();
@@ -218,7 +234,7 @@ function applyRoundPoints() {
   state.pointsApplied = true;
 }
 
-io.on('connection', (socket) => {
+  nsp.on('connection', (socket) => {
   // Enviar estado actual si alguien quiere ver (opcional)
   socket.on('join-game', (rawName, callback) => {
     const name = typeof rawName === 'string' ? rawName.trim().slice(0, 20) : '';
@@ -314,7 +330,7 @@ io.on('connection', (socket) => {
     }
 
     // Ordenar a todos los clientes bloquear campos y enviar lo que alcanzaron a escribir
-    io.emit('force-stop', { stoppedBy: stopper.name });
+    nsp.emit('force-stop', { stoppedBy: stopper.name });
     broadcastState();
   });
 
@@ -396,7 +412,13 @@ io.on('connection', (socket) => {
       broadcastState();
     }
   });
-});
+  });
+
+  return {
+    init: initSpellchecker,
+    getSummary
+  };
+}
 
 function getLocalIPv4Addresses() {
   const interfaces = os.networkInterfaces();
@@ -411,9 +433,15 @@ function getLocalIPv4Addresses() {
   return addresses;
 }
 
-async function startServer() {
+async function startStandalone() {
+  const app = express();
+  const server = http.createServer(app);
+  const io = new Server(server);
+
+  const stopGame = attachStop(app, io, { mountPath: '/', namespace: '/stop' });
+
   try {
-    await initSpellchecker();
+    await stopGame.init();
     console.log('  📚 Diccionario ortográfico en español cargado correctamente.');
   } catch (err) {
     console.error('  ⚠️ No se pudo cargar el diccionario ortográfico:', err.message);
@@ -437,4 +465,8 @@ async function startServer() {
   });
 }
 
-startServer();
+if (require.main === module) {
+  startStandalone();
+}
+
+module.exports = { attachStop };

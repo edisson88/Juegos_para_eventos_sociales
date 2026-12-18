@@ -1,0 +1,1902 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>¡Charadas! - Multijugador Local</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --team-a: #2563eb;
+      --team-a-dark: #1d4ed8;
+      --team-a-bg: #eff6ff;
+      --team-a-border: #bfdbfe;
+      --team-b: #e11d48;
+      --team-b-dark: #be123c;
+      --team-b-bg: #fff1f2;
+      --team-b-border: #fecdd3;
+      --success: #16a34a;
+      --success-hover: #15803d;
+      --success-bg: #dcfce7;
+      --warn: #d97706;
+      --warn-hover: #b45309;
+      --warn-bg: #fef3c7;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+      line-height: 1.4;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-badge {
+      background: linear-gradient(135deg, var(--team-a), var(--team-b));
+      color: #fff;
+      font-weight: 900;
+      font-size: 1.05rem;
+      padding: 6px 12px;
+      border-radius: 10px;
+      letter-spacing: 0.5px;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22);
+    }
+
+    .logo h1 {
+      font-size: 1.2rem;
+      font-weight: 800;
+    }
+
+    .back-menu-link {
+      text-decoration: none;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .back-menu-link:hover {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+    }
+
+    .player-pill {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .team-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .team-dot.A { background: var(--team-a); }
+    .team-dot.B { background: var(--team-b); }
+    .team-dot.none { background: #94a3b8; }
+
+    .star { color: #eab308; }
+    .muted { color: var(--muted); font-size: 0.92rem; }
+    .hidden { display: none !important; }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      margin-bottom: 16px;
+      border: 1px solid var(--border);
+    }
+
+    .card h2 {
+      font-size: 1.15rem;
+      margin-bottom: 10px;
+    }
+
+    /* Botones e inputs */
+    button {
+      font-family: inherit;
+      font-weight: 700;
+      border: none;
+      border-radius: 11px;
+      padding: 11px 16px;
+      font-size: 0.96rem;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .btn-primary { background: var(--team-a); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--team-a-dark); }
+
+    .btn-team-a { background: var(--team-a); color: #fff; }
+    .btn-team-a:hover:not(:disabled) { background: var(--team-a-dark); }
+
+    .btn-team-b { background: var(--team-b); color: #fff; }
+    .btn-team-b:hover:not(:disabled) { background: var(--team-b-dark); }
+
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover:not(:disabled) { background: var(--success-hover); }
+
+    .btn-warn { background: var(--warn); color: #fff; }
+    .btn-warn:hover:not(:disabled) { background: var(--warn-hover); }
+
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .btn-secondary:hover:not(:disabled) { background: #cbd5e1; }
+
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover:not(:disabled) { background: #b91c1c; }
+
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 0.85rem;
+      border-radius: 9px;
+    }
+
+    .btn-lg {
+      width: 100%;
+      padding: 16px 20px;
+      font-size: 1.18rem;
+      border-radius: 14px;
+    }
+
+    input[type="text"], select {
+      width: 100%;
+      padding: 10px 13px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.98rem;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+    }
+
+    input[type="text"]:focus, select:focus {
+      outline: none;
+      border-color: var(--team-a);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    .error-msg {
+      color: var(--danger);
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-top: 8px;
+      min-height: 20px;
+    }
+
+    /* Marcador global */
+    .scoreboard {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .score-team {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-weight: 800;
+      gap: 10px;
+    }
+
+    .score-team.A {
+      background: var(--team-a-bg);
+      color: var(--team-a-dark);
+      border: 2px solid transparent;
+    }
+
+    .score-team.B {
+      background: var(--team-b-bg);
+      color: var(--team-b-dark);
+      border: 2px solid transparent;
+    }
+
+    .score-team.active.A { border-color: var(--team-a); }
+    .score-team.active.B { border-color: var(--team-b); }
+
+    .score-num {
+      font-size: 1.6rem;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .score-vs {
+      font-weight: 900;
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-align: center;
+    }
+
+    /* Join Screen */
+    .join-box {
+      max-width: 450px;
+      margin: 34px auto;
+      text-align: center;
+    }
+
+    .join-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .join-team-picker {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .team-choice-btn {
+      padding: 12px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      font-weight: 800;
+    }
+
+    .team-choice-btn.selected.A {
+      background: var(--team-a-bg);
+      border-color: var(--team-a);
+      color: var(--team-a-dark);
+    }
+
+    .team-choice-btn.selected.B {
+      background: var(--team-b-bg);
+      border-color: var(--team-b);
+      color: var(--team-b-dark);
+    }
+
+    /* Lobby */
+    .teams-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 700px) {
+      .teams-grid { grid-template-columns: 1fr; }
+      .score-team { flex-direction: column; align-items: flex-start; gap: 4px; }
+    }
+
+    .team-card {
+      border-radius: var(--radius);
+      padding: 18px;
+      border: 2px solid var(--border);
+      background: var(--card);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .team-card.A { border-color: var(--team-a-border); }
+    .team-card.B { border-color: var(--team-b-border); }
+
+    .team-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .team-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 1.1rem;
+      font-weight: 900;
+    }
+
+    .team-badge.A { color: var(--team-a-dark); }
+    .team-badge.B { color: var(--team-b-dark); }
+
+    .team-count {
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: var(--muted);
+    }
+
+    .member-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-height: 44px;
+    }
+
+    .member-item {
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.94rem;
+    }
+
+    .unassigned-bar {
+      background: #fefce8;
+      border: 1px solid #fde68a;
+      color: #854d0e;
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* Configuración */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 640px) {
+      .mode-grid { grid-template-columns: 1fr; }
+    }
+
+    .mode-option {
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: #f8fafc;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .mode-option.active {
+      border-color: var(--team-a);
+      background: var(--team-a-bg);
+    }
+
+    .mode-option-title {
+      font-weight: 800;
+      font-size: 0.96rem;
+      margin-bottom: 3px;
+      color: var(--text);
+    }
+
+    .mode-option-desc {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .cat-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: #f8fafc;
+      color: var(--muted);
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .cat-toggle.active {
+      border-color: var(--team-a);
+      background: var(--team-a-bg);
+      color: var(--team-a-dark);
+    }
+
+    .custom-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: #f3e8ff;
+      color: #6b21a8;
+      border: 1px solid #d8b4fe;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .custom-chip button {
+      background: none;
+      color: #6b21a8;
+      padding: 0 3px;
+      font-size: 1rem;
+      line-height: 1;
+    }
+
+    .settings-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .settings-row { grid-template-columns: 1fr; }
+    }
+
+    .setting-field label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 5px;
+    }
+
+    .inline-form {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    /* Ready / Acting Screens */
+    .turn-banner {
+      border-radius: 14px;
+      padding: 16px 20px;
+      color: #fff;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .turn-banner.A { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
+    .turn-banner.B { background: linear-gradient(135deg, #e11d48, #be123c); }
+
+    .turn-banner .eyebrow {
+      font-size: 0.85rem;
+      font-weight: 700;
+      opacity: 0.9;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .turn-banner .headline {
+      font-size: 1.55rem;
+      font-weight: 900;
+      margin-top: 4px;
+    }
+
+    .roles-summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 16px 0;
+    }
+
+    @media (max-width: 640px) {
+      .roles-summary { grid-template-columns: 1fr; }
+    }
+
+    .role-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .role-box-label {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .role-box-val {
+      font-size: 1.02rem;
+      font-weight: 800;
+      margin-top: 4px;
+      color: var(--text);
+    }
+
+    .callout {
+      padding: 14px 16px;
+      border-radius: 12px;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .callout.actor { background: #dcfce7; color: #14532d; border: 1px solid #86efac; }
+    .callout.guesser { background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe; }
+    .callout.referee { background: #fef3c7; color: #78350f; border: 1px solid #fde68a; }
+
+    /* Timer */
+    .timer-wrap {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .timer-digits {
+      font-size: 3.1rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      color: var(--text);
+    }
+
+    .timer-digits.urgent {
+      color: var(--danger);
+      animation: pulse 0.7s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.07); }
+    }
+
+    .timer-bar-bg {
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .timer-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--team-a);
+      transition: width 0.2s linear, background 0.2s ease;
+    }
+
+    .timer-bar-fill.urgent { background: var(--danger); }
+
+    /* Tarjeta de palabra secreta */
+    .prompt-card {
+      background: linear-gradient(145deg, #0f172a, #1e293b);
+      color: #ffffff;
+      border-radius: 18px;
+      padding: 28px 20px;
+      text-align: center;
+      margin-bottom: 16px;
+      box-shadow: 0 14px 30px rgba(15, 23, 42, 0.2);
+    }
+
+    .prompt-badge {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.16);
+      color: #e2e8f0;
+      font-size: 0.86rem;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .prompt-word {
+      font-size: clamp(1.75rem, 6vw, 2.7rem);
+      font-weight: 900;
+      line-height: 1.15;
+      letter-spacing: -0.3px;
+    }
+
+    .prompt-parts {
+      margin-top: 12px;
+      font-size: 0.88rem;
+      color: #cbd5e1;
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .prompt-parts span {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 3px 10px;
+      border-radius: 8px;
+    }
+
+    .actor-controls {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .actor-controls { grid-template-columns: 1fr; }
+    }
+
+    .guesser-card {
+      background: #f8fafc;
+      border: 2px dashed var(--border);
+      border-radius: 18px;
+      padding: 28px 20px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .guesser-emoji {
+      font-size: 2.8rem;
+      margin-bottom: 8px;
+    }
+
+    .turn-stats-pill {
+      display: inline-flex;
+      gap: 14px;
+      background: #f1f5f9;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      margin-top: 10px;
+    }
+
+    /* Resumen de turno */
+    .log-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    .log-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-weight: 700;
+    }
+
+    .log-item.valid {
+      background: var(--success-bg);
+      border-color: #86efac;
+      color: #14532d;
+    }
+
+    .log-item.invalid {
+      background: #f8fafc;
+      color: #475569;
+    }
+
+    .log-item.clickable {
+      cursor: pointer;
+    }
+
+    .log-item.clickable:hover {
+      filter: brightness(0.96);
+    }
+
+    .log-meta {
+      font-size: 0.78rem;
+      font-weight: 600;
+      opacity: 0.8;
+    }
+
+    .log-pill {
+      font-size: 0.8rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.8);
+      white-space: nowrap;
+    }
+
+    /* Game Over */
+    .victory-box {
+      text-align: center;
+      padding: 28px 20px;
+    }
+
+    .victory-trophy {
+      font-size: 3.6rem;
+      margin-bottom: 8px;
+    }
+
+    .victory-title {
+      font-size: 1.8rem;
+      font-weight: 900;
+      margin-bottom: 6px;
+    }
+
+    .team-name-edit {
+      display: flex;
+      gap: 6px;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">
+        <a id="backMenuLink" href="/" class="back-menu-link hidden" title="Volver al menú de juegos">← Menú</a>
+        <span class="logo-badge">🎭 ¡CHARADAS!</span>
+        <h1>Charadas en Grupo</h1>
+      </div>
+      <div id="meBadge" class="player-pill hidden"></div>
+    </header>
+
+    <!-- Marcador global (visible en juego) -->
+    <div id="scoreboard" class="scoreboard hidden">
+      <div id="scoreBoxA" class="score-team A">
+        <span id="scoreNameA">Grupo A</span>
+        <span id="scoreValA" class="score-num">0</span>
+      </div>
+      <div class="score-vs">
+        <div>VS</div>
+        <div id="goalBadge" style="font-size: 0.74rem; font-weight: 700;"></div>
+      </div>
+      <div id="scoreBoxB" class="score-team B">
+        <span id="scoreNameB">Grupo B</span>
+        <span id="scoreValB" class="score-num">0</span>
+      </div>
+    </div>
+
+    <!-- Pantalla 1: Ingreso -->
+    <section id="joinScreen" class="card join-box">
+      <h2>Entrar a la sala</h2>
+      <p class="muted">Escribe tu apodo y elige tu grupo (puedes cambiar luego en la sala).</p>
+      <form id="joinForm" class="join-form">
+        <input
+          type="text"
+          id="nicknameInput"
+          placeholder="Tu apodo (ej: Laura)"
+          maxlength="20"
+          autocomplete="off"
+          required
+        />
+        <div class="join-team-picker">
+          <button type="button" id="joinPickA" class="team-choice-btn A">🔵 Grupo A</button>
+          <button type="button" id="joinPickB" class="team-choice-btn B">🔴 Grupo B</button>
+        </div>
+        <button type="submit" class="btn-primary">Entrar al juego</button>
+      </form>
+      <div id="joinError" class="error-msg"></div>
+    </section>
+
+    <!-- Banner si alguien entra a mitad de partida sin equipo -->
+    <section id="lateTeamPicker" class="card hidden" style="text-align: center;">
+      <h2>Elige tu grupo para unirte a la partida</h2>
+      <p class="muted" style="margin-bottom: 14px;">La partida ya comenzó. Escoge en qué equipo vas a jugar:</p>
+      <div class="join-team-picker" style="max-width: 420px; margin: 0 auto;">
+        <button type="button" id="latePickA" class="btn-team-a">Unirme a <span id="lateNameA">Grupo A</span></button>
+        <button type="button" id="latePickB" class="btn-team-b">Unirme a <span id="lateNameB">Grupo B</span></button>
+      </div>
+    </section>
+
+    <!-- Pantalla 2: Lobby -->
+    <section id="lobbyScreen" class="hidden">
+      <div id="unassignedBar" class="unassigned-bar hidden">
+        <span id="unassignedText"></span>
+        <button type="button" id="randomizeFromBarBtn" class="btn-secondary btn-sm hidden">⚖️ Repartir al azar</button>
+      </div>
+
+      <div class="teams-grid">
+        <div class="team-card A">
+          <div class="team-card-header">
+            <span class="team-badge A">🔵 <span id="lobbyTeamNameA">Grupo A</span></span>
+            <span id="countTeamA" class="team-count">0 jugadores</span>
+          </div>
+          <ul id="listTeamA" class="member-list"></ul>
+          <button type="button" id="joinTeamABtn" class="btn-team-a">Unirme al Grupo A</button>
+        </div>
+
+        <div class="team-card B">
+          <div class="team-card-header">
+            <span class="team-badge B">🔴 <span id="lobbyTeamNameB">Grupo B</span></span>
+            <span id="countTeamB" class="team-count">0 jugadores</span>
+          </div>
+          <ul id="listTeamB" class="member-list"></ul>
+          <button type="button" id="joinTeamBBtn" class="btn-team-b">Unirme al Grupo B</button>
+        </div>
+      </div>
+
+      <!-- Configuración -->
+      <div class="card">
+        <h2>Configuración de palabras y turnos</h2>
+
+        <!-- Vista Anfitrión -->
+        <div id="hostConfigPanel" class="hidden">
+          <p class="muted" style="margin-bottom: 10px;">Elige cómo se generan las tarjetas para actuar:</p>
+          <div class="mode-grid">
+            <button type="button" class="mode-option" data-mode="combo">
+              <div class="mode-option-title">🎲 Sustantivo + Adjetivo</div>
+              <div class="mode-option-desc">Combos aleatorios chistosos (ej: Elefante borracho)</div>
+            </button>
+            <button type="button" class="mode-option" data-mode="categories">
+              <div class="mode-option-title">🗂️ Banco por Categorías</div>
+              <div class="mode-option-desc">Películas, acciones, profesiones, animales y más</div>
+            </button>
+            <button type="button" class="mode-option" data-mode="mixed">
+              <div class="mode-option-title">🔀 Mixto (Ambos)</div>
+              <div class="mode-option-desc">Mezcla combos aleatorios con el banco de categorías</div>
+            </button>
+          </div>
+
+          <div id="categoriesConfigBlock">
+            <p style="font-weight: 700; font-size: 0.9rem; margin-bottom: 8px;">Categorías activas:</p>
+            <div id="categoryToggles" class="chips-wrap"></div>
+
+            <p style="font-weight: 700; font-size: 0.9rem; margin-bottom: 4px;">Frases personalizadas del grupo (opcional):</p>
+            <div id="customPhrasesChips" class="chips-wrap" style="margin-bottom: 6px;"></div>
+            <form id="customPhraseForm" class="inline-form">
+              <input
+                type="text"
+                id="customPhraseInput"
+                placeholder="Ej: Bailar salsa en patines, El jefe en reunión..."
+                maxlength="60"
+                autocomplete="off"
+              />
+              <button type="submit" class="btn-secondary">Agregar</button>
+            </form>
+          </div>
+
+          <div class="settings-row">
+            <div class="setting-field">
+              <label for="durationSelect">⏱️ Tiempo por turno</label>
+              <select id="durationSelect">
+                <option value="30">30 segundos</option>
+                <option value="45">45 segundos</option>
+                <option value="60">60 segundos</option>
+                <option value="90">90 segundos</option>
+                <option value="120">2 minutos</option>
+              </select>
+            </div>
+            <div class="setting-field">
+              <label for="skipsSelect">⏭️ Saltos ("Pasar") por turno</label>
+              <select id="skipsSelect">
+                <option value="0">Sin saltos</option>
+                <option value="1">1 salto</option>
+                <option value="2">2 saltos</option>
+                <option value="3">3 saltos</option>
+                <option value="-1">Ilimitados</option>
+              </select>
+            </div>
+            <div class="setting-field">
+              <label for="targetSelect">🏆 Meta de puntos</label>
+              <select id="targetSelect">
+                <option value="0">Libre (sin límite)</option>
+                <option value="10">10 puntos</option>
+                <option value="15">15 puntos</option>
+                <option value="20">20 puntos</option>
+                <option value="30">30 puntos</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="settings-row" style="grid-template-columns: 1fr 1fr; margin-top: 12px;">
+            <div class="setting-field">
+              <label for="teamNameInputA">Nombre Grupo A</label>
+              <input type="text" id="teamNameInputA" maxlength="22" placeholder="Grupo A" />
+            </div>
+            <div class="setting-field">
+              <label for="teamNameInputB">Nombre Grupo B</label>
+              <input type="text" id="teamNameInputB" maxlength="22" placeholder="Grupo B" />
+            </div>
+          </div>
+
+          <div id="lobbyError" class="error-msg"></div>
+
+          <div class="actions-row">
+            <button type="button" id="startGameBtn" class="btn-primary">▶ Iniciar Partida</button>
+            <button type="button" id="randomizeTeamsBtn" class="btn-secondary">⚖️ Repartir grupos al azar</button>
+            <button type="button" id="resetLobbyBtn" class="btn-secondary">Reiniciar puntajes</button>
+          </div>
+        </div>
+
+        <!-- Vista Invitado -->
+        <div id="guestConfigPanel" class="hidden">
+          <div id="guestConfigSummary" class="muted" style="line-height: 1.7;"></div>
+          <p class="muted" style="margin-top: 10px;">Esperando a que el anfitrión (★) inicie la partida...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pantalla 3: Preparando turno -->
+    <section id="readyScreen" class="card hidden">
+      <div id="readyBanner" class="turn-banner A">
+        <div class="eyebrow" id="readyEyebrow">Turno 1</div>
+        <div class="headline" id="readyHeadline">Turno de Grupo A</div>
+      </div>
+
+      <div id="readyRoleCallout" class="callout actor"></div>
+
+      <div class="roles-summary">
+        <div class="role-box">
+          <div class="role-box-label">🎭 Actúa</div>
+          <div class="role-box-val" id="readyActorName">—</div>
+        </div>
+        <div class="role-box">
+          <div class="role-box-label">🤔 Adivinan</div>
+          <div class="role-box-val" id="readyGuessersText">—</div>
+        </div>
+        <div class="role-box">
+          <div class="role-box-label">👀 Jurado</div>
+          <div class="role-box-val" id="readyRefereesText">—</div>
+        </div>
+      </div>
+
+      <div id="readyActionArea">
+        <button type="button" id="beginTurnBtn" class="btn-success btn-lg hidden">🎬 ¡Empezar Turno!</button>
+        <p id="readyWaitMsg" class="muted hidden" style="text-align: center;">
+          Esperando a que <strong id="readyWaitActor"></strong> inicie el turno...
+        </p>
+      </div>
+
+      <div id="readyHostExtras" class="actions-row hidden" style="justify-content: center;">
+        <button type="button" id="readyBackLobbyBtn" class="btn-secondary btn-sm">Volver a sala</button>
+      </div>
+    </section>
+
+    <!-- Pantalla 4: Turno en curso -->
+    <section id="actingScreen" class="card hidden">
+      <div id="actingBanner" class="turn-banner A" style="padding: 12px 16px;">
+        <div class="eyebrow" id="actingEyebrow">Turno 1 · Grupo A</div>
+        <div class="headline" id="actingHeadline" style="font-size: 1.2rem;">🎭 Actúa: —</div>
+      </div>
+
+      <div class="timer-wrap">
+        <div id="timerDigits" class="timer-digits">60</div>
+        <div class="timer-bar-bg">
+          <div id="timerBarFill" class="timer-bar-fill"></div>
+        </div>
+      </div>
+
+      <!-- Vista del ACTOR -->
+      <div id="actorView" class="hidden">
+        <div class="prompt-card">
+          <div id="actorCardBadge" class="prompt-badge">🎲 Sustantivo + Adjetivo</div>
+          <div id="actorCardWord" class="prompt-word">—</div>
+          <div id="actorCardParts" class="prompt-parts hidden"></div>
+        </div>
+
+        <div class="actor-controls">
+          <button type="button" id="guessedBtn" class="btn-success btn-lg">✅ ¡Acertaron! (+1)</button>
+          <button type="button" id="skipBtn" class="btn-warn btn-lg">⏭️ Pasar</button>
+        </div>
+
+        <div style="text-align: center; margin-top: 12px;">
+          <div id="actorTurnStats" class="turn-stats-pill"></div>
+          <div style="margin-top: 10px;">
+            <button type="button" id="endTurnBtn" class="btn-secondary btn-sm">⏹️ Terminar turno</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vista de ADIVINADORES (mismo equipo, SIN palabra secreta) -->
+      <div id="guesserView" class="hidden">
+        <div class="guesser-card">
+          <div class="guesser-emoji">🤫</div>
+          <h2 style="margin-bottom: 6px;">¡Tu equipo está adivinando!</h2>
+          <p class="muted">Mira actuar a <strong id="guesserActorName"></strong> y grita tus respuestas.</p>
+          <div style="margin-top: 14px;">
+            <span id="guesserHintBadge" class="cat-toggle active" style="cursor: default;"></span>
+          </div>
+          <div id="guesserTurnStats" class="turn-stats-pill"></div>
+        </div>
+      </div>
+
+      <!-- Vista del JURADO (equipo contrario, con botón para revelar palabra) -->
+      <div id="refereeView" class="hidden">
+        <div class="callout referee">
+          👀 Eres jurado: vigila que el actor no hable ni señale letras.
+        </div>
+
+        <div style="text-align: center; margin-bottom: 14px;">
+          <button type="button" id="toggleRefereePeekBtn" class="btn-secondary">
+            👁️ Ver palabra actual (solo jurado)
+          </button>
+        </div>
+
+        <div id="refereeSecretCard" class="prompt-card hidden">
+          <div id="refereeCardBadge" class="prompt-badge"></div>
+          <div id="refereeCardWord" class="prompt-word"></div>
+          <p style="margin-top: 10px; font-size: 0.84rem; color: #fca5a5; font-weight: 700;">
+            🤫 ¡Shhh! No digas la palabra ni muestres tu pantalla
+          </p>
+        </div>
+
+        <div style="text-align: center;">
+          <div id="refereeTurnStats" class="turn-stats-pill"></div>
+        </div>
+      </div>
+
+      <!-- Controles de apoyo para el anfitrión (si el actor dejó el celular sobre la mesa) -->
+      <div id="hostActingHelper" class="hidden" style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); text-align: center;">
+        <p class="muted" style="font-size: 0.82rem; margin-bottom: 8px;">
+          Controles de anfitrión (★) — por si el actor tiene las manos ocupadas:
+        </p>
+        <div class="actions-row" style="justify-content: center; margin-top: 0;">
+          <button type="button" id="hostGuessedBtn" class="btn-success btn-sm">✅ Marcar acierto</button>
+          <button type="button" id="hostSkipBtn" class="btn-warn btn-sm">⏭️ Pasar</button>
+          <button type="button" id="hostEndTurnBtn" class="btn-secondary btn-sm">⏹️ Terminar turno</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pantalla 5: Resumen del turno -->
+    <section id="summaryScreen" class="card hidden">
+      <div id="summaryBanner" class="turn-banner A">
+        <div class="eyebrow" id="summaryEyebrow">Fin del Turno 1</div>
+        <div class="headline" id="summaryHeadline">Grupo A sumó +0 puntos</div>
+      </div>
+
+      <div id="goalReachedCallout" class="callout actor hidden"></div>
+
+      <p id="summaryHint" class="muted"></p>
+      <ul id="turnLogList" class="log-list"></ul>
+
+      <div id="hostSummaryActions" class="actions-row hidden">
+        <button type="button" id="nextTurnBtn" class="btn-primary">▶ Siguiente Turno</button>
+        <button type="button" id="finishGameBtn" class="btn-secondary">🏁 Terminar partida</button>
+        <button type="button" id="summaryLobbyBtn" class="btn-secondary">Volver a sala</button>
+      </div>
+      <p id="guestSummaryMsg" class="muted hidden" style="margin-top: 12px;">
+        Esperando a que el anfitrión (★) continúe al siguiente turno...
+      </p>
+    </section>
+
+    <!-- Pantalla 6: Fin de partida -->
+    <section id="gameOverScreen" class="card victory-box hidden">
+      <div class="victory-trophy">🏆</div>
+      <div id="victoryTitle" class="victory-title">¡Ganó Grupo A!</div>
+      <p id="victorySubtitle" class="muted" style="margin-bottom: 18px;"></p>
+
+      <div id="hostGameOverActions" class="actions-row hidden" style="justify-content: center;">
+        <button type="button" id="playAgainBtn" class="btn-primary">🔄 Nueva partida</button>
+        <button type="button" id="continueFreeBtn" class="btn-secondary">➕ Seguir jugando (modo libre)</button>
+        <button type="button" id="gameOverLobbyBtn" class="btn-secondary">Volver a sala</button>
+      </div>
+      <p id="guestGameOverMsg" class="muted hidden">
+        Esperando a que el anfitrión (★) inicie una nueva partida...
+      </p>
+    </section>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io('/charadas');
+    const backMenuLink = document.getElementById('backMenuLink');
+    if (backMenuLink && window.location.pathname.startsWith('/charadas')) {
+      backMenuLink.classList.remove('hidden');
+    }
+
+    let myId = null;
+    let myName = '';
+    let preferredJoinTeam = null;
+    let joined = false;
+    let currentState = null;
+    let serverOffsetMs = 0;
+    let refereePeekOpen = false;
+    let lastTurnNumber = null;
+    let lastBeepSecond = null;
+    let timerInterval = null;
+    let audioCtx = null;
+
+    // DOM refs
+    const meBadge = document.getElementById('meBadge');
+    const scoreboard = document.getElementById('scoreboard');
+    const scoreBoxA = document.getElementById('scoreBoxA');
+    const scoreBoxB = document.getElementById('scoreBoxB');
+    const scoreNameA = document.getElementById('scoreNameA');
+    const scoreNameB = document.getElementById('scoreNameB');
+    const scoreValA = document.getElementById('scoreValA');
+    const scoreValB = document.getElementById('scoreValB');
+    const goalBadge = document.getElementById('goalBadge');
+
+    const joinScreen = document.getElementById('joinScreen');
+    const lateTeamPicker = document.getElementById('lateTeamPicker');
+    const lobbyScreen = document.getElementById('lobbyScreen');
+    const readyScreen = document.getElementById('readyScreen');
+    const actingScreen = document.getElementById('actingScreen');
+    const summaryScreen = document.getElementById('summaryScreen');
+    const gameOverScreen = document.getElementById('gameOverScreen');
+
+    const joinForm = document.getElementById('joinForm');
+    const nicknameInput = document.getElementById('nicknameInput');
+    const joinPickA = document.getElementById('joinPickA');
+    const joinPickB = document.getElementById('joinPickB');
+    const joinError = document.getElementById('joinError');
+
+    const latePickA = document.getElementById('latePickA');
+    const latePickB = document.getElementById('latePickB');
+    const lateNameA = document.getElementById('lateNameA');
+    const lateNameB = document.getElementById('lateNameB');
+
+    const unassignedBar = document.getElementById('unassignedBar');
+    const unassignedText = document.getElementById('unassignedText');
+    const randomizeFromBarBtn = document.getElementById('randomizeFromBarBtn');
+    const lobbyTeamNameA = document.getElementById('lobbyTeamNameA');
+    const lobbyTeamNameB = document.getElementById('lobbyTeamNameB');
+    const countTeamA = document.getElementById('countTeamA');
+    const countTeamB = document.getElementById('countTeamB');
+    const listTeamA = document.getElementById('listTeamA');
+    const listTeamB = document.getElementById('listTeamB');
+    const joinTeamABtn = document.getElementById('joinTeamABtn');
+    const joinTeamBBtn = document.getElementById('joinTeamBBtn');
+
+    const hostConfigPanel = document.getElementById('hostConfigPanel');
+    const guestConfigPanel = document.getElementById('guestConfigPanel');
+    const guestConfigSummary = document.getElementById('guestConfigSummary');
+    const categoriesConfigBlock = document.getElementById('categoriesConfigBlock');
+    const categoryToggles = document.getElementById('categoryToggles');
+    const customPhrasesChips = document.getElementById('customPhrasesChips');
+    const customPhraseForm = document.getElementById('customPhraseForm');
+    const customPhraseInput = document.getElementById('customPhraseInput');
+    const durationSelect = document.getElementById('durationSelect');
+    const skipsSelect = document.getElementById('skipsSelect');
+    const targetSelect = document.getElementById('targetSelect');
+    const teamNameInputA = document.getElementById('teamNameInputA');
+    const teamNameInputB = document.getElementById('teamNameInputB');
+    const lobbyError = document.getElementById('lobbyError');
+    const startGameBtn = document.getElementById('startGameBtn');
+    const randomizeTeamsBtn = document.getElementById('randomizeTeamsBtn');
+    const resetLobbyBtn = document.getElementById('resetLobbyBtn');
+
+    const readyBanner = document.getElementById('readyBanner');
+    const readyEyebrow = document.getElementById('readyEyebrow');
+    const readyHeadline = document.getElementById('readyHeadline');
+    const readyRoleCallout = document.getElementById('readyRoleCallout');
+    const readyActorName = document.getElementById('readyActorName');
+    const readyGuessersText = document.getElementById('readyGuessersText');
+    const readyRefereesText = document.getElementById('readyRefereesText');
+    const beginTurnBtn = document.getElementById('beginTurnBtn');
+    const readyWaitMsg = document.getElementById('readyWaitMsg');
+    const readyWaitActor = document.getElementById('readyWaitActor');
+    const readyHostExtras = document.getElementById('readyHostExtras');
+    const readyBackLobbyBtn = document.getElementById('readyBackLobbyBtn');
+
+    const actingBanner = document.getElementById('actingBanner');
+    const actingEyebrow = document.getElementById('actingEyebrow');
+    const actingHeadline = document.getElementById('actingHeadline');
+    const timerDigits = document.getElementById('timerDigits');
+    const timerBarFill = document.getElementById('timerBarFill');
+
+    const actorView = document.getElementById('actorView');
+    const actorCardBadge = document.getElementById('actorCardBadge');
+    const actorCardWord = document.getElementById('actorCardWord');
+    const actorCardParts = document.getElementById('actorCardParts');
+    const guessedBtn = document.getElementById('guessedBtn');
+    const skipBtn = document.getElementById('skipBtn');
+    const endTurnBtn = document.getElementById('endTurnBtn');
+    const actorTurnStats = document.getElementById('actorTurnStats');
+
+    const guesserView = document.getElementById('guesserView');
+    const guesserActorName = document.getElementById('guesserActorName');
+    const guesserHintBadge = document.getElementById('guesserHintBadge');
+    const guesserTurnStats = document.getElementById('guesserTurnStats');
+
+    const refereeView = document.getElementById('refereeView');
+    const toggleRefereePeekBtn = document.getElementById('toggleRefereePeekBtn');
+    const refereeSecretCard = document.getElementById('refereeSecretCard');
+    const refereeCardBadge = document.getElementById('refereeCardBadge');
+    const refereeCardWord = document.getElementById('refereeCardWord');
+    const refereeTurnStats = document.getElementById('refereeTurnStats');
+
+    const hostActingHelper = document.getElementById('hostActingHelper');
+    const hostGuessedBtn = document.getElementById('hostGuessedBtn');
+    const hostSkipBtn = document.getElementById('hostSkipBtn');
+    const hostEndTurnBtn = document.getElementById('hostEndTurnBtn');
+
+    const summaryBanner = document.getElementById('summaryBanner');
+    const summaryEyebrow = document.getElementById('summaryEyebrow');
+    const summaryHeadline = document.getElementById('summaryHeadline');
+    const goalReachedCallout = document.getElementById('goalReachedCallout');
+    const summaryHint = document.getElementById('summaryHint');
+    const turnLogList = document.getElementById('turnLogList');
+    const hostSummaryActions = document.getElementById('hostSummaryActions');
+    const guestSummaryMsg = document.getElementById('guestSummaryMsg');
+    const nextTurnBtn = document.getElementById('nextTurnBtn');
+    const finishGameBtn = document.getElementById('finishGameBtn');
+    const summaryLobbyBtn = document.getElementById('summaryLobbyBtn');
+
+    const victoryTitle = document.getElementById('victoryTitle');
+    const victorySubtitle = document.getElementById('victorySubtitle');
+    const hostGameOverActions = document.getElementById('hostGameOverActions');
+    const guestGameOverMsg = document.getElementById('guestGameOverMsg');
+    const playAgainBtn = document.getElementById('playAgainBtn');
+    const continueFreeBtn = document.getElementById('continueFreeBtn');
+    const gameOverLobbyBtn = document.getElementById('gameOverLobbyBtn');
+
+    function isHost() {
+      return Boolean(currentState && myId && currentState.hostId === myId);
+    }
+
+    function getMe() {
+      if (!currentState || !myId) return null;
+      return currentState.players.find((p) => p.id === myId) || null;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function playBeep(freq = 880, durationMs = 110) {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.value = 0.08;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + durationMs / 1000);
+      } catch (_) {
+        // Ignorar si el navegador bloquea audio sin gesto previo
+      }
+    }
+
+    function updateTimerVisual() {
+      if (!currentState || currentState.phase !== 'acting' || !currentState.turnEndsAt) return;
+      const nowServer = Date.now() + serverOffsetMs;
+      const remainingMs = Math.max(0, currentState.turnEndsAt - nowServer);
+      const remainingSec = Math.ceil(remainingMs / 1000);
+      const totalMs = Math.max(1000, currentState.settings.turnDurationSec * 1000);
+      const pct = Math.max(0, Math.min(100, (remainingMs / totalMs) * 100));
+
+      timerDigits.textContent = remainingSec;
+      timerBarFill.style.width = `${pct}%`;
+
+      const isUrgent = remainingSec <= 10;
+      timerDigits.classList.toggle('urgent', isUrgent);
+      timerBarFill.classList.toggle('urgent', isUrgent);
+
+      if (remainingSec <= 5 && remainingSec > 0 && lastBeepSecond !== remainingSec) {
+        lastBeepSecond = remainingSec;
+        playBeep(820, 90);
+      } else if (remainingSec === 0 && lastBeepSecond !== 0) {
+        lastBeepSecond = 0;
+        playBeep(440, 320);
+      }
+    }
+
+    function startTimerLoop() {
+      stopTimerLoop();
+      updateTimerVisual();
+      timerInterval = setInterval(updateTimerVisual, 150);
+    }
+
+    function stopTimerLoop() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function formatSkipsLabel(state) {
+      const max = state.settings.maxSkips;
+      if (max === -1) return '⏭️ Pasar';
+      const left = Math.max(0, max - state.skipsUsed);
+      return `⏭️ Pasar (${left})`;
+    }
+
+    function canSkip(state) {
+      return state.settings.maxSkips === -1 || state.skipsUsed < state.settings.maxSkips;
+    }
+
+    function renderScoreboard(state) {
+      const showBoard = state.phase !== 'lobby';
+      scoreboard.classList.toggle('hidden', !showBoard);
+      if (!showBoard) return;
+
+      scoreNameA.textContent = state.teams.A.name;
+      scoreNameB.textContent = state.teams.B.name;
+      scoreValA.textContent = state.teams.A.score;
+      scoreValB.textContent = state.teams.B.score;
+
+      const highlightTurn = state.phase === 'ready' || state.phase === 'acting';
+      scoreBoxA.classList.toggle('active', highlightTurn && state.activeTeam === 'A');
+      scoreBoxB.classList.toggle('active', highlightTurn && state.activeTeam === 'B');
+
+      goalBadge.textContent =
+        state.settings.targetScore > 0 ? `Meta: ${state.settings.targetScore}` : 'Libre';
+    }
+
+    function renderLobby(state) {
+      const host = isHost();
+      const me = getMe();
+
+      lobbyTeamNameA.textContent = state.teams.A.name;
+      lobbyTeamNameB.textContent = state.teams.B.name;
+      joinTeamABtn.textContent =
+        me && me.team === 'A' ? `✓ Estás en ${state.teams.A.name}` : `Unirme a ${state.teams.A.name}`;
+      joinTeamBBtn.textContent =
+        me && me.team === 'B' ? `✓ Estás en ${state.teams.B.name}` : `Unirme a ${state.teams.B.name}`;
+      joinTeamABtn.disabled = Boolean(me && me.team === 'A');
+      joinTeamBBtn.disabled = Boolean(me && me.team === 'B');
+
+      const teamA = state.players.filter((p) => p.team === 'A');
+      const teamB = state.players.filter((p) => p.team === 'B');
+      const unassigned = state.players.filter((p) => !p.team);
+
+      countTeamA.textContent = `${teamA.length} ${teamA.length === 1 ? 'jugador' : 'jugadores'}`;
+      countTeamB.textContent = `${teamB.length} ${teamB.length === 1 ? 'jugador' : 'jugadores'}`;
+
+      function renderMemberList(el, list) {
+        if (list.length === 0) {
+          el.innerHTML = '<li class="muted" style="padding: 8px 4px;">Aún no hay jugadores aquí.</li>';
+          return;
+        }
+        el.innerHTML = list
+          .map((p) => {
+            const star = p.isHost ? '<span class="star" title="Anfitrión">★</span> ' : '';
+            const you = p.id === myId ? ' <span class="muted">(Tú)</span>' : '';
+            return `<li class="member-item"><span>${star}${escapeHtml(p.name)}${you}</span></li>`;
+          })
+          .join('');
+      }
+
+      renderMemberList(listTeamA, teamA);
+      renderMemberList(listTeamB, teamB);
+
+      if (unassigned.length > 0) {
+        unassignedBar.classList.remove('hidden');
+        unassignedText.textContent = `Sin grupo aún (${unassigned.length}): ${unassigned.map((p) => p.name).join(', ')}`;
+        randomizeFromBarBtn.classList.toggle('hidden', !host);
+      } else {
+        unassignedBar.classList.add('hidden');
+      }
+
+      hostConfigPanel.classList.toggle('hidden', !host);
+      guestConfigPanel.classList.toggle('hidden', host);
+
+      const s = state.settings;
+      if (host) {
+        document.querySelectorAll('.mode-option').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.mode === s.mode);
+        });
+
+        categoriesConfigBlock.classList.toggle('hidden', s.mode === 'combo');
+
+        categoryToggles.innerHTML = '';
+        state.availableCategories.forEach((cat) => {
+          const active = s.selectedCategories.includes(cat.id);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `cat-toggle${active ? ' active' : ''}`;
+          btn.textContent = `${cat.icon} ${cat.name} (${cat.count})`;
+          btn.addEventListener('click', () => {
+            const nextCats = active
+              ? s.selectedCategories.filter((id) => id !== cat.id)
+              : [...s.selectedCategories, cat.id];
+            socket.emit('update-settings', { selectedCategories: nextCats });
+          });
+          categoryToggles.appendChild(btn);
+        });
+
+        customPhrasesChips.innerHTML = '';
+        s.customPhrases.forEach((phrase, idx) => {
+          const chip = document.createElement('span');
+          chip.className = 'custom-chip';
+          chip.innerHTML = `<span>${escapeHtml(phrase)}</span>`;
+          const rm = document.createElement('button');
+          rm.type = 'button';
+          rm.textContent = '×';
+          rm.title = 'Quitar frase';
+          rm.addEventListener('click', () => socket.emit('remove-custom-phrase', idx));
+          chip.appendChild(rm);
+          customPhrasesChips.appendChild(chip);
+        });
+
+        durationSelect.value = String(s.turnDurationSec);
+        skipsSelect.value = String(s.maxSkips);
+        targetSelect.value = String(s.targetScore);
+
+        if (document.activeElement !== teamNameInputA) {
+          teamNameInputA.value = state.teams.A.name;
+        }
+        if (document.activeElement !== teamNameInputB) {
+          teamNameInputB.value = state.teams.B.name;
+        }
+      } else {
+        const modeLabels = {
+          combo: '🎲 Sustantivo + Adjetivo aleatorio',
+          categories: '🗂️ Banco por Categorías',
+          mixed: '🔀 Mixto (Sustantivo + Adjetivo y Categorías)'
+        };
+        const selectedNames = state.availableCategories
+          .filter((c) => s.selectedCategories.includes(c.id))
+          .map((c) => `${c.icon} ${c.name}`);
+        const skipsLabel = s.maxSkips === -1 ? 'Ilimitados' : s.maxSkips === 0 ? 'Sin saltos' : `${s.maxSkips}`;
+        const goalLabel = s.targetScore === 0 ? 'Libre' : `${s.targetScore} puntos`;
+        guestConfigSummary.innerHTML = `
+          <div><strong>Modo:</strong> ${modeLabels[s.mode] || s.mode}</div>
+          ${
+            s.mode !== 'combo'
+              ? `<div><strong>Categorías:</strong> ${selectedNames.length ? escapeHtml(selectedNames.join(', ')) : 'Ninguna'}${s.customPhrases.length ? ` + ${s.customPhrases.length} personalizadas` : ''}</div>`
+              : ''
+          }
+          <div><strong>Tiempo:</strong> ${s.turnDurationSec}s · <strong>Saltos:</strong> ${skipsLabel} · <strong>Meta:</strong> ${goalLabel}</div>
+        `;
+      }
+    }
+
+    function renderReady(state) {
+      const host = isHost();
+      const activeTeamName = state.teams[state.activeTeam].name;
+      const otherTeam = state.activeTeam === 'A' ? 'B' : 'A';
+      const otherTeamName = state.teams[otherTeam].name;
+
+      readyBanner.className = `turn-banner ${state.activeTeam}`;
+      readyEyebrow.textContent = `Turno ${state.turnNumber}`;
+      readyHeadline.textContent = `Turno de ${activeTeamName}`;
+
+      const guessers = state.players
+        .filter((p) => p.team === state.activeTeam && p.id !== state.actorId)
+        .map((p) => p.name);
+
+      readyActorName.textContent = state.actorName || '—';
+      readyGuessersText.textContent = guessers.length > 0 ? guessers.join(', ') : `${activeTeamName}`;
+      readyRefereesText.textContent = otherTeamName;
+
+      if (state.role === 'actor') {
+        readyRoleCallout.className = 'callout actor';
+        readyRoleCallout.textContent = '🎭 ¡TE TOCA ACTUAR! Ponte frente a tu equipo y presiona el botón cuando estén listos.';
+      } else if (state.role === 'guesser') {
+        readyRoleCallout.className = 'callout guesser';
+        readyRoleCallout.textContent = `🤔 ¡TE TOCA ADIVINAR! Prepárate para ver actuar a ${state.actorName}.`;
+      } else {
+        readyRoleCallout.className = 'callout referee';
+        readyRoleCallout.textContent = `👀 Eres jurado (${otherTeamName}). Vigila que no digan palabras ni hagan señas de letras.`;
+      }
+
+      const canStart = state.role === 'actor' || host;
+      beginTurnBtn.classList.toggle('hidden', !canStart);
+      beginTurnBtn.textContent =
+        state.role === 'actor' ? '🎬 ¡Estoy listo, empezar turno!' : `🎬 Iniciar turno de ${state.actorName}`;
+      readyWaitMsg.classList.toggle('hidden', canStart);
+      readyWaitActor.textContent = state.actorName || 'el actor';
+      readyHostExtras.classList.toggle('hidden', !host);
+    }
+
+    function renderActing(state) {
+      const host = isHost();
+      const activeTeamName = state.teams[state.activeTeam].name;
+
+      actingBanner.className = `turn-banner ${state.activeTeam}`;
+      actingEyebrow.textContent = `Turno ${state.turnNumber} · ${activeTeamName}`;
+      actingHeadline.textContent = `🎭 Actúa: ${state.actorName || '—'}`;
+
+      const statsText = `✅ Aciertos: ${state.turnStats.guessed}   ·   ⏭️ Pasadas: ${state.turnStats.skipped}`;
+      actorTurnStats.textContent = statsText;
+      guesserTurnStats.textContent = statsText;
+      refereeTurnStats.textContent = statsText;
+
+      actorView.classList.toggle('hidden', state.role !== 'actor');
+      guesserView.classList.toggle('hidden', state.role !== 'guesser');
+      refereeView.classList.toggle('hidden', state.role !== 'referee' && state.role !== 'spectator');
+
+      const card = state.currentCard;
+      const allowSkip = canSkip(state);
+      const skipLabel = formatSkipsLabel(state);
+
+      if (state.role === 'actor' && card) {
+        actorCardBadge.textContent = card.badge || '🎭 Charada';
+        actorCardWord.textContent = card.text || '—';
+        if (card.parts) {
+          actorCardParts.classList.remove('hidden');
+          actorCardParts.innerHTML = `
+            <span>Sustantivo: <strong>${escapeHtml(card.parts.noun)}</strong></span>
+            <span>Adjetivo: <strong>${escapeHtml(card.parts.adjective)}</strong></span>
+          `;
+        } else {
+          actorCardParts.classList.add('hidden');
+        }
+        skipBtn.textContent = skipLabel;
+        skipBtn.disabled = !allowSkip;
+      } else if (state.role === 'guesser') {
+        guesserActorName.textContent = state.actorName || 'tu compañero';
+        guesserHintBadge.textContent = card && card.badge ? `Pista: ${card.badge}` : '¡A adivinar!';
+      } else {
+        toggleRefereePeekBtn.textContent = refereePeekOpen
+          ? '🙈 Ocultar palabra secreta'
+          : '👁️ Ver palabra actual (solo jurado)';
+        refereeSecretCard.classList.toggle('hidden', !refereePeekOpen || !card || !card.text);
+        if (card && card.text) {
+          refereeCardBadge.textContent = card.badge || '🎭 Charada';
+          refereeCardWord.textContent = card.text;
+        }
+      }
+
+      // Controles de respaldo para el anfitrión (cuando NO es el actor)
+      const showHostHelper = host && state.role !== 'actor';
+      hostActingHelper.classList.toggle('hidden', !showHostHelper);
+      if (showHostHelper) {
+        hostSkipBtn.textContent = skipLabel;
+        hostSkipBtn.disabled = !allowSkip;
+      }
+
+      startTimerLoop();
+    }
+
+    function renderSummary(state) {
+      const host = isHost();
+      const activeTeamName = state.teams[state.activeTeam].name;
+      const nextTeam = state.activeTeam === 'A' ? 'B' : 'A';
+      const nextTeamName = state.teams[nextTeam].name;
+      const validPoints = state.turnLog.filter((item) => item.valid).length;
+
+      summaryBanner.className = `turn-banner ${state.activeTeam}`;
+      summaryEyebrow.textContent = `Fin del Turno ${state.turnNumber} · Actuó ${state.actorName || '—'}`;
+      summaryHeadline.textContent = `${activeTeamName}: +${validPoints} ${validPoints === 1 ? 'punto' : 'puntos'}`;
+
+      const target = state.settings.targetScore;
+      const hasWinner =
+        target > 0 &&
+        (state.teams.A.score >= target || state.teams.B.score >= target) &&
+        state.teams.A.score !== state.teams.B.score;
+
+      if (hasWinner) {
+        const winTeam = state.teams.A.score > state.teams.B.score ? state.teams.A.name : state.teams.B.name;
+        goalReachedCallout.classList.remove('hidden');
+        goalReachedCallout.textContent = `🏆 ¡${winTeam} alcanzó la meta de ${target} puntos!`;
+      } else {
+        goalReachedCallout.classList.add('hidden');
+      }
+
+      summaryHint.textContent = host
+        ? 'Como anfitrión (★), puedes hacer clic en cualquier palabra para validarla o anularla si hubo faltas.'
+        : 'Resumen de las tarjetas de este turno:';
+
+      if (state.turnLog.length === 0) {
+        turnLogList.innerHTML = '<li class="muted">No hubo tarjetas registradas en este turno.</li>';
+      } else {
+        turnLogList.innerHTML = state.turnLog
+          .map((item) => {
+            const statusText = item.valid
+              ? '✅ +1 pt'
+              : item.status === 'skipped'
+              ? '⏭️ Pasada (0)'
+              : item.status === 'timeout'
+              ? '⏱️ Sin tiempo (0)'
+              : '❌ Anulada (0)';
+            return `
+              <li
+                class="log-item ${item.valid ? 'valid' : 'invalid'}${host ? ' clickable' : ''}"
+                data-item-id="${item.id}"
+                ${host ? `title="Clic para ${item.valid ? 'anular' : 'validar'}"` : ''}
+              >
+                <div>
+                  <div>${escapeHtml(item.text)}</div>
+                  <div class="log-meta">${escapeHtml(item.badge || '')}</div>
+                </div>
+                <span class="log-pill">${statusText}</span>
+              </li>
+            `;
+          })
+          .join('');
+
+        if (host) {
+          turnLogList.querySelectorAll('li.clickable').forEach((li) => {
+            li.addEventListener('click', () => {
+              socket.emit('toggle-log-item', Number(li.dataset.itemId));
+            });
+          });
+        }
+      }
+
+      hostSummaryActions.classList.toggle('hidden', !host);
+      guestSummaryMsg.classList.toggle('hidden', host);
+      nextTurnBtn.textContent = hasWinner
+        ? '🏆 Ver Ganador'
+        : `▶ Siguiente Turno (${nextTeamName})`;
+    }
+
+    function renderGameOver(state) {
+      const host = isHost();
+      const scoreA = state.teams.A.score;
+      const scoreB = state.teams.B.score;
+
+      if (scoreA > scoreB) {
+        victoryTitle.textContent = `¡Ganó ${state.teams.A.name}!`;
+      } else if (scoreB > scoreA) {
+        victoryTitle.textContent = `¡Ganó ${state.teams.B.name}!`;
+      } else {
+        victoryTitle.textContent = '¡Empate épico!';
+      }
+
+      victorySubtitle.textContent = `Marcador final: ${state.teams.A.name} ${scoreA} — ${scoreB} ${state.teams.B.name} (${state.turnNumber} turnos jugados)`;
+      hostGameOverActions.classList.toggle('hidden', !host);
+      guestGameOverMsg.classList.toggle('hidden', host);
+    }
+
+    function render(state) {
+      currentState = state;
+      serverOffsetMs = (state.serverNow || Date.now()) - Date.now();
+
+      if (state.turnNumber !== lastTurnNumber) {
+        lastTurnNumber = state.turnNumber;
+        refereePeekOpen = false;
+        lastBeepSecond = null;
+      }
+
+      if (!joined) return;
+
+      const me = getMe();
+      if (me) {
+        meBadge.classList.remove('hidden');
+        const teamLabel = me.team ? state.teams[me.team].name : 'Sin grupo';
+        const dotCls = me.team || 'none';
+        meBadge.innerHTML = `
+          <span class="team-dot ${dotCls}"></span>
+          ${me.isHost ? '<span class="star">★</span>' : ''}
+          ${escapeHtml(me.name)} · ${escapeHtml(teamLabel)}
+        `;
+      }
+
+      renderScoreboard(state);
+
+      joinScreen.classList.add('hidden');
+      const needsLateTeam = state.phase !== 'lobby' && me && !me.team;
+      lateTeamPicker.classList.toggle('hidden', !needsLateTeam);
+      if (needsLateTeam) {
+        lateNameA.textContent = state.teams.A.name;
+        lateNameB.textContent = state.teams.B.name;
+      }
+
+      lobbyScreen.classList.toggle('hidden', state.phase !== 'lobby');
+      readyScreen.classList.toggle('hidden', needsLateTeam || state.phase !== 'ready');
+      actingScreen.classList.toggle('hidden', needsLateTeam || state.phase !== 'acting');
+      summaryScreen.classList.toggle('hidden', needsLateTeam || state.phase !== 'turn_summary');
+      gameOverScreen.classList.toggle('hidden', needsLateTeam || state.phase !== 'gameover');
+
+      if (state.phase !== 'acting') {
+        stopTimerLoop();
+      }
+
+      if (state.phase === 'lobby') {
+        renderLobby(state);
+      } else if (!needsLateTeam) {
+        if (state.phase === 'ready') renderReady(state);
+        else if (state.phase === 'acting') renderActing(state);
+        else if (state.phase === 'turn_summary') renderSummary(state);
+        else if (state.phase === 'gameover') renderGameOver(state);
+      }
+    }
+
+    // UI Events
+    function updateJoinTeamButtons() {
+      joinPickA.classList.toggle('selected', preferredJoinTeam === 'A');
+      joinPickB.classList.toggle('selected', preferredJoinTeam === 'B');
+    }
+
+    joinPickA.addEventListener('click', () => {
+      preferredJoinTeam = preferredJoinTeam === 'A' ? null : 'A';
+      updateJoinTeamButtons();
+    });
+
+    joinPickB.addEventListener('click', () => {
+      preferredJoinTeam = preferredJoinTeam === 'B' ? null : 'B';
+      updateJoinTeamButtons();
+    });
+
+    joinForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      joinError.textContent = '';
+      const name = nicknameInput.value.trim();
+      if (!name) {
+        joinError.textContent = 'Por favor escribe tu apodo.';
+        return;
+      }
+      socket.emit('join-game', { name, team: preferredJoinTeam }, (res) => {
+        if (!res || !res.ok) {
+          joinError.textContent = (res && res.error) || 'No se pudo entrar.';
+          return;
+        }
+        myId = res.id;
+        myName = name;
+        joined = true;
+        if (currentState) render(currentState);
+      });
+    });
+
+    latePickA.addEventListener('click', () => socket.emit('select-team', 'A'));
+    latePickB.addEventListener('click', () => socket.emit('select-team', 'B'));
+    joinTeamABtn.addEventListener('click', () => socket.emit('select-team', 'A'));
+    joinTeamBBtn.addEventListener('click', () => socket.emit('select-team', 'B'));
+
+    document.querySelectorAll('.mode-option').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!isHost()) return;
+        socket.emit('update-settings', { mode: btn.dataset.mode });
+      });
+    });
+
+    customPhraseForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!isHost()) return;
+      const val = customPhraseInput.value.trim();
+      if (!val) return;
+      socket.emit('add-custom-phrase', val);
+      customPhraseInput.value = '';
+    });
+
+    durationSelect.addEventListener('change', () => {
+      if (!isHost()) return;
+      socket.emit('update-settings', { turnDurationSec: Number(durationSelect.value) });
+    });
+
+    skipsSelect.addEventListener('change', () => {
+      if (!isHost()) return;
+      socket.emit('update-settings', { maxSkips: Number(skipsSelect.value) });
+    });
+
+    targetSelect.addEventListener('change', () => {
+      if (!isHost()) return;
+      socket.emit('update-settings', { targetScore: Number(targetSelect.value) });
+    });
+
+    let teamNameTimer = null;
+    function scheduleTeamNameSync() {
+      if (!isHost()) return;
+      clearTimeout(teamNameTimer);
+      teamNameTimer = setTimeout(() => {
+        socket.emit('update-team-names', {
+          nameA: teamNameInputA.value.trim() || 'Grupo A',
+          nameB: teamNameInputB.value.trim() || 'Grupo B'
+        });
+      }, 300);
+    }
+
+    teamNameInputA.addEventListener('input', scheduleTeamNameSync);
+    teamNameInputB.addEventListener('input', scheduleTeamNameSync);
+
+    randomizeTeamsBtn.addEventListener('click', () => socket.emit('randomize-teams'));
+    randomizeFromBarBtn.addEventListener('click', () => socket.emit('randomize-teams'));
+    resetLobbyBtn.addEventListener('click', () => socket.emit('reset-game'));
+
+    startGameBtn.addEventListener('click', () => {
+      lobbyError.textContent = '';
+      socket.emit('start-game', (res) => {
+        if (res && !res.ok) {
+          lobbyError.textContent = res.error || 'No se pudo iniciar la partida.';
+        }
+      });
+    });
+
+    beginTurnBtn.addEventListener('click', () => socket.emit('begin-turn'));
+    readyBackLobbyBtn.addEventListener('click', () => socket.emit('back-to-lobby'));
+
+    guessedBtn.addEventListener('click', () => {
+      playBeep(1040, 80);
+      socket.emit('mark-guessed');
+    });
+    skipBtn.addEventListener('click', () => socket.emit('skip-card'));
+    endTurnBtn.addEventListener('click', () => socket.emit('end-turn-early'));
+
+    hostGuessedBtn.addEventListener('click', () => socket.emit('mark-guessed'));
+    hostSkipBtn.addEventListener('click', () => socket.emit('skip-card'));
+    hostEndTurnBtn.addEventListener('click', () => socket.emit('end-turn-early'));
+
+    toggleRefereePeekBtn.addEventListener('click', () => {
+      refereePeekOpen = !refereePeekOpen;
+      if (currentState) renderActing(currentState);
+    });
+
+    nextTurnBtn.addEventListener('click', () => socket.emit('next-turn'));
+    finishGameBtn.addEventListener('click', () => socket.emit('finish-game'));
+    summaryLobbyBtn.addEventListener('click', () => socket.emit('back-to-lobby'));
+
+    playAgainBtn.addEventListener('click', () => socket.emit('reset-game'));
+    continueFreeBtn.addEventListener('click', () => socket.emit('continue-playing'));
+    gameOverLobbyBtn.addEventListener('click', () => socket.emit('back-to-lobby'));
+
+    // Socket events
+    socket.on('state-update', (state) => {
+      render(state);
+    });
+
+    socket.on('connect', () => {
+      if (joined && myName) {
+        const currentTeam = getMe() ? getMe().team : preferredJoinTeam;
+        socket.emit('join-game', { name: myName, team: currentTeam }, (res) => {
+          if (res && res.ok) {
+            myId = res.id;
+          }
+        });
+      }
+    });
+  </script>
+</body>
+</html>
