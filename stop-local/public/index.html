@@ -509,6 +509,83 @@
       color: var(--muted);
       margin-top: 6px;
     }
+
+    /* Reglas de diccionario */
+    .rules-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 14px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+    }
+
+    .rules-bar-title {
+      font-weight: 700;
+      color: #334155;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .rule-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--text);
+      user-select: none;
+    }
+
+    .rule-toggle input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .rule-toggle.disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .cell-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 4px;
+      font-size: 0.74rem;
+      line-height: 1.25;
+      opacity: 0.9;
+    }
+
+    .cell-meta-text {
+      font-weight: 600;
+    }
+
+    .add-dict-btn {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.85);
+      color: #1e293b;
+      border: 1px solid rgba(15, 23, 42, 0.18);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .add-dict-btn:hover {
+      background: #ffffff;
+      border-color: var(--primary);
+      color: var(--primary);
+    }
   </style>
 </head>
 <body>
@@ -568,6 +645,21 @@
       </div>
 
       <div class="card">
+        <div class="rules-bar">
+          <span class="rules-bar-title">📚 Validación al hacer STOP:</span>
+          <div id="hostLobbyRules" class="hidden" style="display: flex; flex-wrap: wrap; gap: 14px;">
+            <label class="rule-toggle">
+              <input type="checkbox" id="lobbyDictCheck" checked />
+              Validar palabras con diccionario español
+            </label>
+            <label id="lobbyStrictAccentsLabel" class="rule-toggle">
+              <input type="checkbox" id="lobbyStrictAccents" />
+              Exigir tildes
+            </label>
+          </div>
+          <span id="guestLobbyRules" class="muted hidden"></span>
+        </div>
+
         <div id="hostLobbyActions" class="actions-row hidden" style="margin-top: 0;">
           <button id="startRoundBtn" class="btn-primary">▶ Iniciar Ronda</button>
           <button id="resetLobbyBtn" class="btn-secondary">Reiniciar puntajes</button>
@@ -605,6 +697,18 @@
           <p id="reviewHint" class="muted"></p>
         </div>
         <div id="stoppedByBadge" class="stop-alert"></div>
+      </div>
+
+      <div id="hostReviewRules" class="rules-bar hidden">
+        <span class="rules-bar-title">📚 Corrector en revisión:</span>
+        <label class="rule-toggle">
+          <input type="checkbox" id="reviewDictCheck" checked />
+          Validar diccionario español
+        </label>
+        <label id="reviewStrictAccentsLabel" class="rule-toggle">
+          <input type="checkbox" id="reviewStrictAccents" />
+          Exigir tildes
+        </label>
       </div>
 
       <div class="table-wrap">
@@ -661,6 +765,11 @@
     const newCategoryInput = document.getElementById('newCategoryInput');
     const hostLobbyActions = document.getElementById('hostLobbyActions');
     const guestLobbyMsg = document.getElementById('guestLobbyMsg');
+    const hostLobbyRules = document.getElementById('hostLobbyRules');
+    const guestLobbyRules = document.getElementById('guestLobbyRules');
+    const lobbyDictCheck = document.getElementById('lobbyDictCheck');
+    const lobbyStrictAccents = document.getElementById('lobbyStrictAccents');
+    const lobbyStrictAccentsLabel = document.getElementById('lobbyStrictAccentsLabel');
     const startRoundBtn = document.getElementById('startRoundBtn');
     const resetLobbyBtn = document.getElementById('resetLobbyBtn');
 
@@ -673,6 +782,10 @@
     const reviewLetter = document.getElementById('reviewLetter');
     const reviewHint = document.getElementById('reviewHint');
     const stoppedByBadge = document.getElementById('stoppedByBadge');
+    const hostReviewRules = document.getElementById('hostReviewRules');
+    const reviewDictCheck = document.getElementById('reviewDictCheck');
+    const reviewStrictAccents = document.getElementById('reviewStrictAccents');
+    const reviewStrictAccentsLabel = document.getElementById('reviewStrictAccentsLabel');
     const reviewTable = document.getElementById('reviewTable');
     const hostReviewActions = document.getElementById('hostReviewActions');
     const guestReviewMsg = document.getElementById('guestReviewMsg');
@@ -733,6 +846,9 @@
             data-cat-index="${idx}"
             placeholder="Con ${escapeHtml(state.currentLetter)}..."
             autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
           />
         `;
         fieldsContainer.appendChild(div);
@@ -793,6 +909,63 @@
       hostCategoryControls.classList.toggle('hidden', !host);
       hostLobbyActions.classList.toggle('hidden', !host);
       guestLobbyMsg.classList.toggle('hidden', host);
+
+      const settings = state.settings || { dictionaryCheck: true, strictAccents: false };
+      hostLobbyRules.classList.toggle('hidden', !host);
+      guestLobbyRules.classList.toggle('hidden', host);
+
+      lobbyDictCheck.checked = Boolean(settings.dictionaryCheck);
+      lobbyStrictAccents.checked = Boolean(settings.strictAccents);
+      lobbyStrictAccents.disabled = !settings.dictionaryCheck;
+      lobbyStrictAccentsLabel.classList.toggle('disabled', !settings.dictionaryCheck);
+
+      if (!host) {
+        if (!settings.dictionaryCheck) {
+          guestLobbyRules.textContent = 'Diccionario desactivado (solo revisa letra inicial).';
+        } else if (settings.strictAccents) {
+          guestLobbyRules.textContent = 'Diccionario español activo · Modo estricto (exige tildes).';
+        } else {
+          guestLobbyRules.textContent = 'Diccionario español activo · Valida existencia (tildes flexibles).';
+        }
+      }
+    }
+
+    function getCellMetaInfo(cell, currentLetter) {
+      if (cell.isEmpty) return '';
+
+      if (!cell.valid) {
+        if (cell.invalidReason === 'letter') {
+          return `No empieza por ${escapeHtml(currentLetter)}`;
+        }
+        if (cell.invalidReason === 'too_short') {
+          return 'Muy corta';
+        }
+        if (cell.invalidReason === 'invalid_chars') {
+          return 'Caracteres inválidos';
+        }
+        if (cell.invalidReason === 'accent') {
+          return cell.suggestion
+            ? `Falta tilde · ¿${escapeHtml(cell.suggestion)}?`
+            : 'Falta tilde';
+        }
+        if (cell.invalidReason === 'spelling') {
+          return cell.suggestion
+            ? `No existe · ¿${escapeHtml(cell.suggestion)}?`
+            : 'No está en el diccionario';
+        }
+        if (cell.invalidReason === 'manual') {
+          return 'Anulada';
+        }
+        return 'Inválida';
+      }
+
+      if (cell.overridden && !cell.autoValid) {
+        return 'Aprobada manualmente';
+      }
+      if (cell.dictStatus === 'accent' && cell.suggestion) {
+        return `✓ ${escapeHtml(cell.suggestion)}`;
+      }
+      return '';
     }
 
     function renderReview(state) {
@@ -800,12 +973,19 @@
       const review = state.review;
       if (!review) return;
 
+      const settings = state.settings || { dictionaryCheck: true, strictAccents: false };
+      hostReviewRules.classList.toggle('hidden', !host);
+      reviewDictCheck.checked = Boolean(settings.dictionaryCheck);
+      reviewStrictAccents.checked = Boolean(settings.strictAccents);
+      reviewStrictAccents.disabled = !settings.dictionaryCheck;
+      reviewStrictAccentsLabel.classList.toggle('disabled', !settings.dictionaryCheck);
+
       reviewRoundNum.textContent = state.roundNumber;
       reviewLetter.textContent = state.currentLetter;
       stoppedByBadge.textContent = `✋ ¡STOP! por ${state.stoppedBy}`;
       reviewHint.textContent = host
-        ? 'Haz clic en cualquier palabra para anularla o validarla en vivo.'
-        : 'El anfitrión (★) puede validar o anular palabras dudosas.';
+        ? 'Validación automática con diccionario español. Haz clic en cualquier palabra para aprobarla o anularla.'
+        : 'Las palabras se validan automáticamente al hacer STOP. El anfitrión (★) puede ajustar casos dudosos.';
 
       const headerCols = [
         '<th class="player-col">Jugador</th>',
@@ -828,6 +1008,27 @@
                 host && !cell.isEmpty
                   ? `title="Clic para ${cell.valid ? 'anular' : 'validar'}"`
                   : '';
+              const metaText = getCellMetaInfo(cell, state.currentLetter);
+              const showAddDict =
+                host &&
+                !cell.isEmpty &&
+                settings.dictionaryCheck &&
+                cell.dictStatus === 'unknown' &&
+                cell.invalidReason !== 'letter';
+              const metaHtml =
+                metaText || showAddDict
+                  ? `
+                    <div class="cell-meta">
+                      <span class="cell-meta-text">${metaText}</span>
+                      ${
+                        showAddDict
+                          ? `<button type="button" class="add-dict-btn" data-word="${escapeHtml(cell.raw)}" data-player-id="${escapeHtml(p.id)}" data-cat-index="${catIdx}" title="Aceptar y guardar en el diccionario local">+ Dic</button>`
+                          : ''
+                      }
+                    </div>
+                  `
+                  : '';
+
               return `
                 <td
                   class="${cls}"
@@ -839,6 +1040,7 @@
                     <span class="word-text">${wordDisplay}</span>
                     <span class="pts-badge">${cell.points}</span>
                   </div>
+                  ${metaHtml}
                 </td>
               `;
             })
@@ -865,6 +1067,17 @@
             socket.emit('toggle-cell', {
               playerId: td.dataset.playerId,
               catIndex: Number(td.dataset.catIndex)
+            });
+          });
+        });
+
+        reviewTable.querySelectorAll('button.add-dict-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            socket.emit('add-dictionary-word', {
+              word: btn.dataset.word,
+              playerId: btn.dataset.playerId,
+              catIndex: Number(btn.dataset.catIndex)
             });
           });
         });
@@ -932,6 +1145,27 @@
 
     startRoundBtn.addEventListener('click', () => {
       socket.emit('start-round');
+    });
+
+    function emitSettingsFromCheckboxes(dictEl, strictEl) {
+      if (!isHost()) return;
+      socket.emit('update-settings', {
+        dictionaryCheck: dictEl.checked,
+        strictAccents: strictEl.checked
+      });
+    }
+
+    lobbyDictCheck.addEventListener('change', () => {
+      emitSettingsFromCheckboxes(lobbyDictCheck, lobbyStrictAccents);
+    });
+    lobbyStrictAccents.addEventListener('change', () => {
+      emitSettingsFromCheckboxes(lobbyDictCheck, lobbyStrictAccents);
+    });
+    reviewDictCheck.addEventListener('change', () => {
+      emitSettingsFromCheckboxes(reviewDictCheck, reviewStrictAccents);
+    });
+    reviewStrictAccents.addEventListener('change', () => {
+      emitSettingsFromCheckboxes(reviewDictCheck, reviewStrictAccents);
     });
 
     resetLobbyBtn.addEventListener('click', () => {

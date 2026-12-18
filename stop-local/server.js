@@ -3,6 +3,12 @@ const http = require('http');
 const { Server } = require('socket.io');
 const os = require('os');
 const path = require('path');
+const {
+  initSpellchecker,
+  isReady: isDictionaryReady,
+  validateAnswer,
+  addCustomWord
+} = require('./spellchecker');
 
 const app = express();
 const server = http.createServer(app);
@@ -35,7 +41,11 @@ let state = {
   roundParticipants: [], // { id, name } snapshot al momento del STOP
   answers: {}, // { [playerId]: { [catIndex]: string } }
   overrides: {}, // { [playerId]: { [catIndex]: boolean } }
-  pointsApplied: false
+  pointsApplied: false,
+  settings: {
+    dictionaryCheck: true,
+    strictAccents: false
+  }
 };
 
 function normalizeText(str) {
@@ -67,9 +77,10 @@ function computeReview() {
   const letterNorm = normalizeText(state.currentLetter);
   const participants = state.roundParticipants;
   const numCats = state.categories.length;
+  const useDictionary = state.settings.dictionaryCheck && isDictionaryReady();
 
-  // Paso 1: evaluar validez de cada celda
-  const cells = {}; // { [playerId]: Array<{ raw, norm, valid, points, status, overridden }> }
+  // Paso 1: evaluar validez de cada celda (letra inicial + diccionario español)
+  const cells = {};
   const validCountsByCat = Array.from({ length: numCats }, () => ({}));
 
   for (const p of participants) {
@@ -82,8 +93,34 @@ function computeReview() {
       const norm = normalizeText(raw);
       const isEmpty = norm.length === 0;
       const startsWithLetter = !isEmpty && norm.startsWith(letterNorm);
+
+      let spellResult = null;
+      if (!isEmpty && useDictionary) {
+        spellResult = validateAnswer(raw, {
+          strictAccents: state.settings.strictAccents
+        });
+      }
+
+      const spellValid = spellResult ? spellResult.valid : true;
+      const autoValid = !isEmpty && startsWithLetter && spellValid;
       const hasOverride = Object.prototype.hasOwnProperty.call(pOverrides, c);
-      const valid = isEmpty ? false : hasOverride ? Boolean(pOverrides[c]) : startsWithLetter;
+      const valid = isEmpty ? false : hasOverride ? Boolean(pOverrides[c]) : autoValid;
+
+      let invalidReason = null;
+      if (!isEmpty && !valid) {
+        if (hasOverride && !pOverrides[c] && autoValid) {
+          invalidReason = 'manual';
+        } else if (!startsWithLetter) {
+          invalidReason = 'letter';
+        } else if (spellResult && !spellResult.valid) {
+          if (spellResult.dictStatus === 'accent') invalidReason = 'accent';
+          else if (spellResult.dictStatus === 'too_short') invalidReason = 'too_short';
+          else if (spellResult.dictStatus === 'invalid_chars') invalidReason = 'invalid_chars';
+          else invalidReason = 'spelling';
+        } else {
+          invalidReason = 'manual';
+        }
+      }
 
       if (valid) {
         validCountsByCat[c][norm] = (validCountsByCat[c][norm] || 0) + 1;
@@ -94,7 +131,11 @@ function computeReview() {
         norm,
         isEmpty,
         valid,
+        autoValid,
         overridden: !isEmpty && hasOverride,
+        dictStatus: isEmpty ? 'empty' : spellResult ? spellResult.dictStatus : 'skipped',
+        suggestion: spellResult ? spellResult.suggestion : null,
+        invalidReason,
         points: 0,
         status: isEmpty ? 'empty' : valid ? 'unique' : 'invalid'
       });
@@ -145,6 +186,8 @@ function getPublicState() {
     currentLetter: state.currentLetter,
     roundNumber: state.roundNumber,
     stoppedBy: state.stoppedBy,
+    settings: state.settings,
+    dictionaryReady: isDictionaryReady(),
     review: state.phase === 'review' ? computeReview() : null
   };
 }
@@ -213,6 +256,34 @@ io.on('connection', (socket) => {
 
     if (cleaned.length > 0 && cleaned.length <= 15) {
       state.categories = cleaned;
+      broadcastState();
+    }
+  });
+
+  socket.on('update-settings', (nextSettings) => {
+    if (socket.id !== getHostId()) return;
+    if (state.phase !== 'lobby' && state.phase !== 'review') return;
+    if (!nextSettings || typeof nextSettings !== 'object') return;
+
+    if (typeof nextSettings.dictionaryCheck === 'boolean') {
+      state.settings.dictionaryCheck = nextSettings.dictionaryCheck;
+    }
+    if (typeof nextSettings.strictAccents === 'boolean') {
+      state.settings.strictAccents = nextSettings.strictAccents;
+    }
+    broadcastState();
+  });
+
+  socket.on('add-dictionary-word', ({ word, playerId, catIndex }) => {
+    if (socket.id !== getHostId() || state.phase !== 'review') return;
+    if (typeof word !== 'string' || !word.trim()) return;
+
+    const added = addCustomWord(word);
+    // Si había un override manual en esa celda, quitarlo para que tome la nueva validación automática
+    if (playerId && typeof catIndex === 'number' && state.overrides[playerId]) {
+      delete state.overrides[playerId][catIndex];
+    }
+    if (added || (playerId && typeof catIndex === 'number')) {
       broadcastState();
     }
   });
@@ -340,19 +411,30 @@ function getLocalIPv4Addresses() {
   return addresses;
 }
 
-server.listen(PORT, HOST, () => {
-  const ips = getLocalIPv4Addresses();
-  const line = '═'.repeat(58);
-  console.log('\n' + line);
-  console.log('  🎮  SERVIDOR DE STOP MULTIJUGADOR LOCAL ACTIVO');
-  console.log(line);
-  console.log(`  Local:    http://localhost:${PORT}`);
-  if (ips.length > 0) {
-    ips.forEach(({ name, address }) => {
-      console.log(`  Red Wi-Fi (${name}):  http://${address}:${PORT}`);
-    });
-  } else {
-    console.log('  No se detectó una dirección IPv4 de red local.');
+async function startServer() {
+  try {
+    await initSpellchecker();
+    console.log('  📚 Diccionario ortográfico en español cargado correctamente.');
+  } catch (err) {
+    console.error('  ⚠️ No se pudo cargar el diccionario ortográfico:', err.message);
   }
-  console.log(line + '\n');
-});
+
+  server.listen(PORT, HOST, () => {
+    const ips = getLocalIPv4Addresses();
+    const line = '═'.repeat(58);
+    console.log('\n' + line);
+    console.log('  🎮  SERVIDOR DE STOP MULTIJUGADOR LOCAL ACTIVO');
+    console.log(line);
+    console.log(`  Local:    http://localhost:${PORT}`);
+    if (ips.length > 0) {
+      ips.forEach(({ name, address }) => {
+        console.log(`  Red Wi-Fi (${name}):  http://${address}:${PORT}`);
+      });
+    } else {
+      console.log('  No se detectó una dirección IPv4 de red local.');
+    }
+    console.log(line + '\n');
+  });
+}
+
+startServer();
