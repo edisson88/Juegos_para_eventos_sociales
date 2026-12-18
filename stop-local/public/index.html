@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>¡STOP! - Multijugador Local</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --success: #16a34a;
+      --success-bg: #dcfce7;
+      --warn: #d97706;
+      --warn-bg: #fef3c7;
+      --invalid: #dc2626;
+      --invalid-bg: #fee2e2;
+      --empty-bg: #f1f5f9;
+      --shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+      line-height: 1.4;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-badge {
+      background: var(--danger);
+      color: #fff;
+      font-weight: 900;
+      font-size: 1.15rem;
+      padding: 6px 12px;
+      border-radius: 10px;
+      letter-spacing: 1px;
+      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25);
+    }
+
+    .logo h1 {
+      font-size: 1.25rem;
+      font-weight: 800;
+    }
+
+    .player-pill {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .star {
+      color: #eab308;
+      font-size: 1rem;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px;
+      margin-bottom: 16px;
+      border: 1px solid var(--border);
+    }
+
+    .card h2 {
+      font-size: 1.2rem;
+      margin-bottom: 12px;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Botones */
+    button {
+      font-family: inherit;
+      font-weight: 700;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 18px;
+      font-size: 0.98rem;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: var(--danger-hover);
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #cbd5e1;
+    }
+
+    .btn-stop {
+      width: 100%;
+      padding: 16px;
+      font-size: 1.35rem;
+      letter-spacing: 1.5px;
+      background: var(--danger);
+      color: #fff;
+      border-radius: 14px;
+      box-shadow: 0 8px 20px rgba(220, 38, 38, 0.3);
+      margin-top: 16px;
+    }
+
+    .btn-stop:hover:not(:disabled) {
+      background: var(--danger-hover);
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type="text"]:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    input[type="text"]:disabled {
+      background: #f1f5f9;
+      color: #64748b;
+    }
+
+    /* Join Screen */
+    .join-box {
+      max-width: 420px;
+      margin: 40px auto;
+      text-align: center;
+    }
+
+    .join-box .form-row {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .error-msg {
+      color: var(--danger);
+      font-size: 0.9rem;
+      margin-top: 8px;
+      min-height: 20px;
+    }
+
+    /* Lobby */
+    .lobby-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 720px) {
+      .lobby-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .player-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .player-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-weight: 600;
+    }
+
+    .player-score {
+      background: #e0e7ff;
+      color: #1e40af;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+
+    .cat-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .cat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .cat-chip button {
+      background: none;
+      color: #1d4ed8;
+      padding: 0 2px;
+      font-size: 1rem;
+      line-height: 1;
+      border-radius: 50%;
+    }
+
+    .cat-add-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    /* Playing Screen */
+    .round-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .letter-display {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .letter-circle {
+      width: 72px;
+      height: 72px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #fff;
+      font-size: 2.6rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
+    }
+
+    .inputs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .field-group label {
+      display: block;
+      font-weight: 700;
+      font-size: 0.92rem;
+      margin-bottom: 5px;
+      color: #334155;
+    }
+
+    /* Review Table */
+    .review-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .stop-alert {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 600px;
+      font-size: 0.92rem;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      text-align: left;
+    }
+
+    th:last-child, td:last-child {
+      border-right: none;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    th {
+      background: #f8fafc;
+      font-weight: 800;
+      color: #334155;
+      white-space: nowrap;
+    }
+
+    td.player-col {
+      font-weight: 700;
+      background: #fff;
+      white-space: nowrap;
+      position: sticky;
+      left: 0;
+      z-index: 1;
+    }
+
+    th.player-col {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+    }
+
+    .word-cell {
+      transition: filter 0.12s ease;
+    }
+
+    .word-cell.clickable {
+      cursor: pointer;
+    }
+
+    .word-cell.clickable:hover {
+      filter: brightness(0.95);
+    }
+
+    .cell-unique {
+      background: var(--success-bg);
+      color: #14532d;
+    }
+
+    .cell-duplicate {
+      background: var(--warn-bg);
+      color: #78350f;
+    }
+
+    .cell-invalid {
+      background: var(--invalid-bg);
+      color: #7f1d1d;
+    }
+
+    .cell-invalid .word-text {
+      text-decoration: line-through;
+    }
+
+    .cell-empty {
+      background: var(--empty-bg);
+      color: #94a3b8;
+    }
+
+    .cell-content {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .pts-badge {
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.75);
+      white-space: nowrap;
+    }
+
+    .total-col {
+      font-weight: 900;
+      text-align: center;
+      background: #f8fafc;
+      color: var(--primary);
+      white-space: nowrap;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    .used-letters {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">
+        <span class="logo-badge">¡STOP!</span>
+        <h1>Stop Multijugador</h1>
+      </div>
+      <div id="meBadge" class="player-pill hidden"></div>
+    </header>
+
+    <!-- Pantalla 1: Ingreso -->
+    <section id="joinScreen" class="card join-box">
+      <h2>Entrar a la sala</h2>
+      <p class="muted">Escribe tu apodo para jugar en red local.</p>
+      <form id="joinForm" class="form-row">
+        <input
+          type="text"
+          id="nicknameInput"
+          placeholder="Tu apodo (ej: Camilo)"
+          maxlength="20"
+          autocomplete="off"
+          required
+        />
+        <button type="submit" class="btn-primary">Entrar al juego</button>
+      </form>
+      <div id="joinError" class="error-msg"></div>
+    </section>
+
+    <!-- Pantalla 2: Sala de espera -->
+    <section id="lobbyScreen" class="hidden">
+      <div class="lobby-grid">
+        <div class="card">
+          <h2>Jugadores conectados (<span id="playerCount">0</span>)</h2>
+          <ul id="lobbyPlayerList" class="player-list"></ul>
+          <div id="lobbyUsedLetters" class="used-letters"></div>
+        </div>
+
+        <div class="card">
+          <h2>Categorías de la partida</h2>
+          <p id="catHint" class="muted" style="margin-bottom: 10px;"></p>
+          <div id="categoryChips" class="cat-chips"></div>
+          <div id="hostCategoryControls" class="hidden">
+            <form id="addCategoryForm" class="cat-add-row">
+              <input
+                type="text"
+                id="newCategoryInput"
+                placeholder="Nueva categoría (ej: Cantante)"
+                maxlength="28"
+                autocomplete="off"
+              />
+              <button type="submit" class="btn-secondary">Agregar</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div id="hostLobbyActions" class="actions-row hidden" style="margin-top: 0;">
+          <button id="startRoundBtn" class="btn-primary">▶ Iniciar Ronda</button>
+          <button id="resetLobbyBtn" class="btn-secondary">Reiniciar puntajes</button>
+        </div>
+        <p id="guestLobbyMsg" class="muted hidden">
+          Esperando a que el anfitrión (★) inicie la ronda...
+        </p>
+      </div>
+    </section>
+
+    <!-- Pantalla 3: Ronda en curso -->
+    <section id="playingScreen" class="card hidden">
+      <div class="round-banner">
+        <div class="letter-display">
+          <div id="roundLetter" class="letter-circle">A</div>
+          <div>
+            <h2 style="margin-bottom: 2px;">Ronda <span id="roundNumberText">1</span></h2>
+            <p class="muted">Escribe palabras que empiecen por esta letra</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="fieldsContainer" class="inputs-grid"></div>
+
+      <button id="stopBtn" class="btn-stop">✋ ¡STOP!</button>
+    </section>
+
+    <!-- Pantalla 4: Revisión y puntajes -->
+    <section id="reviewScreen" class="card hidden">
+      <div class="review-header">
+        <div>
+          <h2 style="margin-bottom: 4px;">
+            Resultados — Ronda <span id="reviewRoundNum">1</span> (Letra <span id="reviewLetter">A</span>)
+          </h2>
+          <p id="reviewHint" class="muted"></p>
+        </div>
+        <div id="stoppedByBadge" class="stop-alert"></div>
+      </div>
+
+      <div class="table-wrap">
+        <table id="reviewTable"></table>
+      </div>
+
+      <div class="legend">
+        <span class="legend-item"><span class="dot" style="background: var(--success-bg); border: 1px solid #86efac;"></span> Única (100 pts)</span>
+        <span class="legend-item"><span class="dot" style="background: var(--warn-bg); border: 1px solid #fcd34d;"></span> Repetida (50 pts)</span>
+        <span class="legend-item"><span class="dot" style="background: var(--invalid-bg); border: 1px solid #fca5a5;"></span> Inválida / Anulada (0 pts)</span>
+        <span class="legend-item"><span class="dot" style="background: var(--empty-bg); border: 1px solid #cbd5e1;"></span> Vacía (0 pts)</span>
+      </div>
+
+      <div id="hostReviewActions" class="actions-row hidden">
+        <button id="nextRoundBtn" class="btn-primary">Sumar puntos y Siguiente Ronda ▶</button>
+        <button id="backToLobbyBtn" class="btn-secondary">Sumar y volver a sala</button>
+        <button id="resetReviewBtn" class="btn-danger">Reiniciar partida</button>
+      </div>
+      <p id="guestReviewMsg" class="muted hidden" style="margin-top: 14px;">
+        Esperando a que el anfitrión (★) revise y continúe...
+      </p>
+    </section>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+
+    let myId = null;
+    let myName = '';
+    let joined = false;
+    let currentState = null;
+    let currentRenderedRound = null;
+    let inputsLocked = false;
+
+    // Elementos del DOM
+    const meBadge = document.getElementById('meBadge');
+    const joinScreen = document.getElementById('joinScreen');
+    const lobbyScreen = document.getElementById('lobbyScreen');
+    const playingScreen = document.getElementById('playingScreen');
+    const reviewScreen = document.getElementById('reviewScreen');
+
+    const joinForm = document.getElementById('joinForm');
+    const nicknameInput = document.getElementById('nicknameInput');
+    const joinError = document.getElementById('joinError');
+
+    const playerCount = document.getElementById('playerCount');
+    const lobbyPlayerList = document.getElementById('lobbyPlayerList');
+    const lobbyUsedLetters = document.getElementById('lobbyUsedLetters');
+    const catHint = document.getElementById('catHint');
+    const categoryChips = document.getElementById('categoryChips');
+    const hostCategoryControls = document.getElementById('hostCategoryControls');
+    const addCategoryForm = document.getElementById('addCategoryForm');
+    const newCategoryInput = document.getElementById('newCategoryInput');
+    const hostLobbyActions = document.getElementById('hostLobbyActions');
+    const guestLobbyMsg = document.getElementById('guestLobbyMsg');
+    const startRoundBtn = document.getElementById('startRoundBtn');
+    const resetLobbyBtn = document.getElementById('resetLobbyBtn');
+
+    const roundLetter = document.getElementById('roundLetter');
+    const roundNumberText = document.getElementById('roundNumberText');
+    const fieldsContainer = document.getElementById('fieldsContainer');
+    const stopBtn = document.getElementById('stopBtn');
+
+    const reviewRoundNum = document.getElementById('reviewRoundNum');
+    const reviewLetter = document.getElementById('reviewLetter');
+    const reviewHint = document.getElementById('reviewHint');
+    const stoppedByBadge = document.getElementById('stoppedByBadge');
+    const reviewTable = document.getElementById('reviewTable');
+    const hostReviewActions = document.getElementById('hostReviewActions');
+    const guestReviewMsg = document.getElementById('guestReviewMsg');
+    const nextRoundBtn = document.getElementById('nextRoundBtn');
+    const backToLobbyBtn = document.getElementById('backToLobbyBtn');
+    const resetReviewBtn = document.getElementById('resetReviewBtn');
+
+    function isHost() {
+      return currentState && myId && currentState.hostId === myId;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function collectCurrentAnswers() {
+      const answers = {};
+      const inputs = fieldsContainer.querySelectorAll('input[data-cat-index]');
+      inputs.forEach((inp) => {
+        answers[inp.dataset.catIndex] = inp.value;
+      });
+      return answers;
+    }
+
+    function lockRoundInputs() {
+      inputsLocked = true;
+      const inputs = fieldsContainer.querySelectorAll('input[data-cat-index]');
+      inputs.forEach((inp) => {
+        inp.disabled = true;
+      });
+      stopBtn.disabled = true;
+    }
+
+    function renderPlayingFields(state) {
+      const roundKey = `${state.roundNumber}-${state.currentLetter}-${state.categories.join('|')}`;
+      if (currentRenderedRound === roundKey) return;
+
+      currentRenderedRound = roundKey;
+      inputsLocked = false;
+      roundLetter.textContent = state.currentLetter;
+      roundNumberText.textContent = state.roundNumber;
+      stopBtn.disabled = false;
+
+      fieldsContainer.innerHTML = '';
+      state.categories.forEach((cat, idx) => {
+        const div = document.createElement('div');
+        div.className = 'field-group';
+        div.innerHTML = `
+          <label for="cat-input-${idx}">${escapeHtml(cat)}</label>
+          <input
+            type="text"
+            id="cat-input-${idx}"
+            data-cat-index="${idx}"
+            placeholder="Con ${escapeHtml(state.currentLetter)}..."
+            autocomplete="off"
+          />
+        `;
+        fieldsContainer.appendChild(div);
+      });
+
+      const firstInput = fieldsContainer.querySelector('input');
+      if (firstInput) firstInput.focus();
+    }
+
+    function renderLobby(state) {
+      const host = isHost();
+      playerCount.textContent = state.players.length;
+
+      // Ordenar vista por puntaje descendente (sin perder estrella del anfitrión)
+      const sorted = [...state.players].sort((a, b) => b.score - a.score);
+      lobbyPlayerList.innerHTML = sorted
+        .map((p) => {
+          const star = p.isHost ? '<span class="star" title="Anfitrión">★</span> ' : '';
+          const you = p.id === myId ? ' <span class="muted">(Tú)</span>' : '';
+          return `
+            <li class="player-item">
+              <span>${star}${escapeHtml(p.name)}${you}</span>
+              <span class="player-score">${p.score} pts</span>
+            </li>
+          `;
+        })
+        .join('');
+
+      if (state.usedLetters.length > 0) {
+        lobbyUsedLetters.textContent = `Letras usadas: ${state.usedLetters.join(', ')}`;
+      } else {
+        lobbyUsedLetters.textContent = '';
+      }
+
+      catHint.textContent = host
+        ? 'Como anfitrión puedes agregar o quitar categorías antes de iniciar.'
+        : 'Categorías configuradas por el anfitrión.';
+
+      categoryChips.innerHTML = '';
+      state.categories.forEach((cat, idx) => {
+        const chip = document.createElement('span');
+        chip.className = 'cat-chip';
+        chip.innerHTML = `<span>${escapeHtml(cat)}</span>`;
+        if (host && state.categories.length > 1) {
+          const rmBtn = document.createElement('button');
+          rmBtn.type = 'button';
+          rmBtn.title = 'Quitar categoría';
+          rmBtn.textContent = '×';
+          rmBtn.addEventListener('click', () => {
+            const next = state.categories.filter((_, i) => i !== idx);
+            socket.emit('update-categories', next);
+          });
+          chip.appendChild(rmBtn);
+        }
+        categoryChips.appendChild(chip);
+      });
+
+      hostCategoryControls.classList.toggle('hidden', !host);
+      hostLobbyActions.classList.toggle('hidden', !host);
+      guestLobbyMsg.classList.toggle('hidden', host);
+    }
+
+    function renderReview(state) {
+      const host = isHost();
+      const review = state.review;
+      if (!review) return;
+
+      reviewRoundNum.textContent = state.roundNumber;
+      reviewLetter.textContent = state.currentLetter;
+      stoppedByBadge.textContent = `✋ ¡STOP! por ${state.stoppedBy}`;
+      reviewHint.textContent = host
+        ? 'Haz clic en cualquier palabra para anularla o validarla en vivo.'
+        : 'El anfitrión (★) puede validar o anular palabras dudosas.';
+
+      const headerCols = [
+        '<th class="player-col">Jugador</th>',
+        ...state.categories.map((c) => `<th>${escapeHtml(c)}</th>`),
+        '<th style="text-align:center;">Ronda</th>'
+      ].join('');
+
+      const rowsHtml = review.participants
+        .map((p) => {
+          const pCells = review.cells[p.id] || [];
+          const total = review.roundTotals[p.id] || 0;
+          const isPlayerHost = p.id === state.hostId;
+          const star = isPlayerHost ? '<span class="star">★</span> ' : '';
+
+          const tds = pCells
+            .map((cell, catIdx) => {
+              const cls = `word-cell cell-${cell.status}${host && !cell.isEmpty ? ' clickable' : ''}`;
+              const wordDisplay = cell.isEmpty ? '—' : escapeHtml(cell.raw);
+              const titleAttr =
+                host && !cell.isEmpty
+                  ? `title="Clic para ${cell.valid ? 'anular' : 'validar'}"`
+                  : '';
+              return `
+                <td
+                  class="${cls}"
+                  data-player-id="${escapeHtml(p.id)}"
+                  data-cat-index="${catIdx}"
+                  ${titleAttr}
+                >
+                  <div class="cell-content">
+                    <span class="word-text">${wordDisplay}</span>
+                    <span class="pts-badge">${cell.points}</span>
+                  </div>
+                </td>
+              `;
+            })
+            .join('');
+
+          return `
+            <tr>
+              <td class="player-col">${star}${escapeHtml(p.name)}</td>
+              ${tds}
+              <td class="total-col">+${total}</td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      reviewTable.innerHTML = `
+        <thead><tr>${headerCols}</tr></thead>
+        <tbody>${rowsHtml}</tbody>
+      `;
+
+      if (host) {
+        reviewTable.querySelectorAll('td.word-cell.clickable').forEach((td) => {
+          td.addEventListener('click', () => {
+            socket.emit('toggle-cell', {
+              playerId: td.dataset.playerId,
+              catIndex: Number(td.dataset.catIndex)
+            });
+          });
+        });
+      }
+
+      hostReviewActions.classList.toggle('hidden', !host);
+      guestReviewMsg.classList.toggle('hidden', host);
+    }
+
+    function render(state) {
+      currentState = state;
+      if (!joined) return;
+
+      const me = state.players.find((p) => p.id === myId);
+      if (me) {
+        meBadge.classList.remove('hidden');
+        meBadge.innerHTML = `${me.isHost ? '<span class="star">★</span>' : ''} ${escapeHtml(me.name)} · ${me.score} pts`;
+      }
+
+      joinScreen.classList.add('hidden');
+      lobbyScreen.classList.toggle('hidden', state.phase !== 'lobby');
+      playingScreen.classList.toggle('hidden', state.phase !== 'playing');
+      reviewScreen.classList.toggle('hidden', state.phase !== 'review');
+
+      if (state.phase === 'lobby') {
+        currentRenderedRound = null;
+        renderLobby(state);
+      } else if (state.phase === 'playing') {
+        renderPlayingFields(state);
+      } else if (state.phase === 'review') {
+        renderReview(state);
+      }
+    }
+
+    // Eventos UI
+    joinForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      joinError.textContent = '';
+      const name = nicknameInput.value.trim();
+      if (!name) {
+        joinError.textContent = 'Por favor escribe tu apodo.';
+        return;
+      }
+      socket.emit('join-game', name, (res) => {
+        if (!res || !res.ok) {
+          joinError.textContent = (res && res.error) || 'No se pudo entrar.';
+          return;
+        }
+        myId = res.id;
+        myName = name;
+        joined = true;
+        if (currentState) render(currentState);
+      });
+    });
+
+    addCategoryForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!isHost() || !currentState) return;
+      const val = newCategoryInput.value.trim();
+      if (!val) return;
+      const next = [...currentState.categories, val];
+      socket.emit('update-categories', next);
+      newCategoryInput.value = '';
+    });
+
+    startRoundBtn.addEventListener('click', () => {
+      socket.emit('start-round');
+    });
+
+    resetLobbyBtn.addEventListener('click', () => {
+      socket.emit('reset-game');
+    });
+
+    stopBtn.addEventListener('click', () => {
+      if (inputsLocked) return;
+      const myAnswers = collectCurrentAnswers();
+      lockRoundInputs();
+      socket.emit('press-stop', myAnswers);
+    });
+
+    nextRoundBtn.addEventListener('click', () => {
+      socket.emit('next-round');
+    });
+
+    backToLobbyBtn.addEventListener('click', () => {
+      socket.emit('back-to-lobby');
+    });
+
+    resetReviewBtn.addEventListener('click', () => {
+      socket.emit('reset-game');
+    });
+
+    // Eventos Socket.IO
+    socket.on('state-update', (state) => {
+      render(state);
+    });
+
+    socket.on('force-stop', () => {
+      if (!joined) return;
+      const myAnswers = collectCurrentAnswers();
+      lockRoundInputs();
+      socket.emit('submit-answers', myAnswers);
+    });
+
+    // Reconexión automática si el socket se reconecta
+    socket.on('connect', () => {
+      if (joined && myName) {
+        socket.emit('join-game', myName, (res) => {
+          if (res && res.ok) {
+            myId = res.id;
+          }
+        });
+      }
+    });
+  </script>
+</body>
+</html>
