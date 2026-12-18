@@ -1,0 +1,13 @@
+{
+  "name": "juegos-para-eventos-sociales",
+  "version": "1.0.0",
+  "description": "Colección de juegos multijugador locales para eventos sociales en red Wi-Fi",
+  "private": true,
+  "scripts": {
+    "stop": "node stop-local/server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}
