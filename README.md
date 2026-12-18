@@ -1,6 +1,16 @@
 # Juegos para Eventos Sociales
 
-Colección de juegos multijugador locales para jugar en red local (mismo Wi-Fi) desde computador o celular, construidos con Node.js, Express y Socket.IO.
+Colección de juegos multijugador para eventos sociales desde computador o celular (en línea o en red Wi-Fi local), construidos con Node.js, Express y Socket.IO.
+
+## 🌐 Jugar en línea (sin mismo Wi-Fi)
+
+Desplegado en Render para jugar desde cualquier celular o computador con internet:
+
+- **Menú principal:** https://juegos-para-eventos-sociales.onrender.com
+- **✋ ¡STOP!:** https://juegos-para-eventos-sociales.onrender.com/stop
+- **🎭 ¡Charadas!:** https://juegos-para-eventos-sociales.onrender.com/charadas
+
+> *Nota:* Al estar en el plan gratuito de Render, si nadie ha entrado en los últimos 15 minutos, la primera carga puede tardar ~30–50 segundos mientras despierta el servidor.
 
 Todas las dependencias de Node.js viven en la raíz del proyecto para compartirlas entre todos los juegos.
 
@@ -9,6 +19,7 @@ Todas las dependencias de Node.js viven en la raíz del proyecto para compartirl
 ```text
 Juegos_para_eventos_sociales/
 ├── package.json       # Dependencias compartidas y scripts para lanzar el menú o cada juego
+├── render.yaml        # Configuración de despliegue en Render
 ├── server.js          # Servidor unificado con menú principal (/) y todos los juegos en la misma IP
 ├── public/            # Interfaz del menú principal
 ├── node_modules/      # Dependencias instaladas en la raíz (ignorado por Git)
