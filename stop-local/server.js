@@ -6,6 +6,8 @@ const path = require('path');
 const {
   initSpellchecker,
   isReady: isDictionaryReady,
+  isProperNounCategory,
+  validateProperNoun,
   validateAnswer,
   addCustomWord
 } = require('./spellchecker');
@@ -39,11 +41,15 @@ function attachStop(app, io, options = {}) {
 
   app.use(mountPath, express.static(path.join(__dirname, 'public')));
 
+  const socketToPlayerId = new Map();
+  const disconnectTimers = new Map();
+  const RECONNECT_GRACE_MS = 5 * 60 * 1000; // 5 minutos de margen si se bloquea el celular
+
   // Estado del juego en memoria
   let state = {
     phase: 'lobby', // 'lobby' | 'playing' | 'review'
     categories: [...DEFAULT_CATEGORIES],
-    players: [], // { id, name, score }
+    players: [], // { id, name, score, connected }
     usedLetters: [],
     currentLetter: null,
     roundNumber: 0,
@@ -59,20 +65,47 @@ function attachStop(app, io, options = {}) {
   };
 
   function getSummary() {
+    const activeCount = state.players.filter((p) => p.connected).length;
     const phaseLabels = {
-      lobby: state.players.length > 0 ? 'En sala de espera' : 'Disponible',
+      lobby: activeCount > 0 ? 'En sala de espera' : 'Disponible',
       playing: `Ronda ${state.roundNumber} (Letra ${state.currentLetter || '?'})`,
       review: `Revisando ronda ${state.roundNumber}`
     };
     return {
-      playersCount: state.players.length,
+      playersCount: activeCount,
       phase: state.phase,
       phaseLabel: phaseLabels[state.phase] || 'Disponible'
     };
   }
 
   function getHostId() {
+    const firstConnected = state.players.find((p) => p.connected);
+    if (firstConnected) return firstConnected.id;
     return state.players.length > 0 ? state.players[0].id : null;
+  }
+
+  function removePlayerPermanently(playerId) {
+    const timer = disconnectTimers.get(playerId);
+    if (timer) {
+      clearTimeout(timer);
+      disconnectTimers.delete(playerId);
+    }
+    const idx = state.players.findIndex((p) => p.id === playerId);
+    if (idx === -1) return;
+    state.players.splice(idx, 1);
+
+    if (state.players.length === 0) {
+      state.phase = 'lobby';
+      state.usedLetters = [];
+      state.currentLetter = null;
+      state.roundNumber = 0;
+      state.stoppedBy = null;
+      state.roundParticipants = [];
+      state.answers = {};
+      state.overrides = {};
+      state.pointsApplied = false;
+    }
+    broadcastState();
   }
 
 function pickRandomLetter() {
@@ -109,9 +142,13 @@ function computeReview() {
 
       let spellResult = null;
       if (!isEmpty && useDictionary) {
-        spellResult = validateAnswer(raw, {
-          strictAccents: state.settings.strictAccents
-        });
+        if (isProperNounCategory(state.categories[c])) {
+          spellResult = validateProperNoun(raw);
+        } else {
+          spellResult = validateAnswer(raw, {
+            strictAccents: state.settings.strictAccents
+          });
+        }
       }
 
       const spellValid = spellResult ? spellResult.valid : true;
@@ -129,6 +166,7 @@ function computeReview() {
           if (spellResult.dictStatus === 'accent') invalidReason = 'accent';
           else if (spellResult.dictStatus === 'too_short') invalidReason = 'too_short';
           else if (spellResult.dictStatus === 'invalid_chars') invalidReason = 'invalid_chars';
+          else if (spellResult.dictStatus === 'gibberish') invalidReason = 'gibberish';
           else invalidReason = 'spelling';
         } else {
           invalidReason = 'manual';
@@ -193,6 +231,7 @@ function getPublicState() {
       id: p.id,
       name: p.name,
       score: p.score,
+      connected: p.connected !== false,
       isHost: p.id === hostId
     })),
     usedLetters: state.usedLetters,
@@ -235,9 +274,15 @@ function applyRoundPoints() {
 }
 
   nsp.on('connection', (socket) => {
-  // Enviar estado actual si alguien quiere ver (opcional)
-  socket.on('join-game', (rawName, callback) => {
+  socket.on('join-game', (payload, callback) => {
+    const rawName = typeof payload === 'string' ? payload : payload && payload.name;
+    const rawClientId = typeof payload === 'object' && payload ? payload.clientId : null;
     const name = typeof rawName === 'string' ? rawName.trim().slice(0, 20) : '';
+    const clientId =
+      typeof rawClientId === 'string' && rawClientId.trim()
+        ? rawClientId.trim().slice(0, 64)
+        : socket.id;
+
     if (!name) {
       if (typeof callback === 'function') {
         callback({ ok: false, error: 'Escribe un apodo válido.' });
@@ -245,25 +290,64 @@ function applyRoundPoints() {
       return;
     }
 
-    const existing = state.players.find((p) => p.id === socket.id);
-    if (!existing) {
-      state.players.push({
-        id: socket.id,
-        name,
-        score: 0
-      });
-    } else {
-      existing.name = name;
+    let player = state.players.find((p) => p.id === clientId);
+    const sameNamePlayer = state.players.find(
+      (p) => p.id !== clientId && normalizeText(p.name) === normalizeText(name)
+    );
+
+    if (!player && sameNamePlayer) {
+      if (!sameNamePlayer.connected) {
+        player = sameNamePlayer;
+      } else {
+        if (typeof callback === 'function') {
+          callback({ ok: false, error: 'Ese apodo ya está en uso. Agrega tu inicial (ej: Ana M).' });
+        }
+        return;
+      }
+    } else if (player && sameNamePlayer) {
+      if (typeof callback === 'function') {
+        callback({ ok: false, error: 'Ese apodo ya está en uso por otro jugador.' });
+      }
+      return;
     }
 
+    if (!player) {
+      player = {
+        id: clientId,
+        name,
+        score: 0,
+        connected: true
+      };
+      state.players.push(player);
+    } else {
+      player.name = name;
+      player.connected = true;
+      const timer = disconnectTimers.get(player.id);
+      if (timer) {
+        clearTimeout(timer);
+        disconnectTimers.delete(player.id);
+      }
+    }
+
+    socketToPlayerId.set(socket.id, player.id);
+
     if (typeof callback === 'function') {
-      callback({ ok: true, id: socket.id });
+      callback({ ok: true, id: player.id });
     }
     broadcastState();
   });
 
+  socket.on('leave-game', () => {
+    const playerId = socketToPlayerId.get(socket.id);
+    socketToPlayerId.delete(socket.id);
+    if (playerId) {
+      removePlayerPermanently(playerId);
+    }
+  });
+
   socket.on('update-categories', (newCategories) => {
-    if (socket.id !== getHostId() || state.phase !== 'lobby') return;
+    const playerId = socketToPlayerId.get(socket.id);
+    if (playerId !== getHostId() || state.phase !== 'lobby') return;
     if (!Array.isArray(newCategories)) return;
 
     const cleaned = newCategories
@@ -277,7 +361,8 @@ function applyRoundPoints() {
   });
 
   socket.on('update-settings', (nextSettings) => {
-    if (socket.id !== getHostId()) return;
+    const playerId = socketToPlayerId.get(socket.id);
+    if (playerId !== getHostId()) return;
     if (state.phase !== 'lobby' && state.phase !== 'review') return;
     if (!nextSettings || typeof nextSettings !== 'object') return;
 
@@ -290,29 +375,32 @@ function applyRoundPoints() {
     broadcastState();
   });
 
-  socket.on('add-dictionary-word', ({ word, playerId, catIndex }) => {
-    if (socket.id !== getHostId() || state.phase !== 'review') return;
+  socket.on('add-dictionary-word', ({ word, playerId: targetPlayerId, catIndex }) => {
+    const playerId = socketToPlayerId.get(socket.id);
+    if (playerId !== getHostId() || state.phase !== 'review') return;
     if (typeof word !== 'string' || !word.trim()) return;
 
     const added = addCustomWord(word);
     // Si había un override manual en esa celda, quitarlo para que tome la nueva validación automática
-    if (playerId && typeof catIndex === 'number' && state.overrides[playerId]) {
-      delete state.overrides[playerId][catIndex];
+    if (targetPlayerId && typeof catIndex === 'number' && state.overrides[targetPlayerId]) {
+      delete state.overrides[targetPlayerId][catIndex];
     }
-    if (added || (playerId && typeof catIndex === 'number')) {
+    if (added || (targetPlayerId && typeof catIndex === 'number')) {
       broadcastState();
     }
   });
 
   socket.on('start-round', () => {
-    if (socket.id !== getHostId() || state.phase !== 'lobby') return;
+    const playerId = socketToPlayerId.get(socket.id);
+    if (playerId !== getHostId() || state.phase !== 'lobby') return;
     if (state.players.length === 0) return;
     startNewRound();
   });
 
   socket.on('press-stop', (myAnswers) => {
     if (state.phase !== 'playing') return;
-    const stopper = state.players.find((p) => p.id === socket.id);
+    const playerId = socketToPlayerId.get(socket.id);
+    const stopper = state.players.find((p) => p.id === playerId);
     if (!stopper) return;
 
     state.phase = 'review';
@@ -326,7 +414,7 @@ function applyRoundPoints() {
     state.pointsApplied = false;
 
     if (myAnswers && typeof myAnswers === 'object') {
-      state.answers[socket.id] = myAnswers;
+      state.answers[stopper.id] = myAnswers;
     }
 
     // Ordenar a todos los clientes bloquear campos y enviar lo que alcanzaron a escribir
@@ -336,41 +424,45 @@ function applyRoundPoints() {
 
   socket.on('submit-answers', (playerAnswers) => {
     if (state.phase !== 'review') return;
-    const isParticipant = state.roundParticipants.some((p) => p.id === socket.id);
+    const playerId = socketToPlayerId.get(socket.id);
+    const isParticipant = state.roundParticipants.some((p) => p.id === playerId);
     if (!isParticipant) return;
 
     if (playerAnswers && typeof playerAnswers === 'object') {
-      state.answers[socket.id] = playerAnswers;
+      state.answers[playerId] = playerAnswers;
       broadcastState();
     }
   });
 
-  socket.on('toggle-cell', ({ playerId, catIndex }) => {
-    if (socket.id !== getHostId() || state.phase !== 'review') return;
+  socket.on('toggle-cell', ({ playerId: targetPlayerId, catIndex }) => {
+    const playerId = socketToPlayerId.get(socket.id);
+    if (playerId !== getHostId() || state.phase !== 'review') return;
     if (typeof catIndex !== 'number' || catIndex < 0 || catIndex >= state.categories.length) return;
 
     const review = computeReview();
-    const playerCells = review.cells[playerId];
+    const playerCells = review.cells[targetPlayerId];
     if (!playerCells || !playerCells[catIndex]) return;
 
     const cell = playerCells[catIndex];
     if (cell.isEmpty) return; // Celdas vacías siempre valen 0
 
-    if (!state.overrides[playerId]) {
-      state.overrides[playerId] = {};
+    if (!state.overrides[targetPlayerId]) {
+      state.overrides[targetPlayerId] = {};
     }
-    state.overrides[playerId][catIndex] = !cell.valid;
+    state.overrides[targetPlayerId][catIndex] = !cell.valid;
     broadcastState();
   });
 
   socket.on('next-round', () => {
-    if (socket.id !== getHostId() || state.phase !== 'review') return;
+    const playerId = socketToPlayerId.get(socket.id);
+    if (playerId !== getHostId() || state.phase !== 'review') return;
     applyRoundPoints();
     startNewRound();
   });
 
   socket.on('back-to-lobby', () => {
-    if (socket.id !== getHostId() || state.phase !== 'review') return;
+    const playerId = socketToPlayerId.get(socket.id);
+    if (playerId !== getHostId() || state.phase !== 'review') return;
     applyRoundPoints();
     state.phase = 'lobby';
     state.stoppedBy = null;
@@ -378,7 +470,8 @@ function applyRoundPoints() {
   });
 
   socket.on('reset-game', () => {
-    if (socket.id !== getHostId()) return;
+    const playerId = socketToPlayerId.get(socket.id);
+    if (playerId !== getHostId()) return;
     state.phase = 'lobby';
     state.usedLetters = [];
     state.currentLetter = null;
@@ -395,22 +488,29 @@ function applyRoundPoints() {
   });
 
   socket.on('disconnect', () => {
-    const idx = state.players.findIndex((p) => p.id === socket.id);
-    if (idx !== -1) {
-      state.players.splice(idx, 1);
-      if (state.players.length === 0) {
-        state.phase = 'lobby';
-        state.usedLetters = [];
-        state.currentLetter = null;
-        state.roundNumber = 0;
-        state.stoppedBy = null;
-        state.roundParticipants = [];
-        state.answers = {};
-        state.overrides = {};
-        state.pointsApplied = false;
-      }
-      broadcastState();
+    const playerId = socketToPlayerId.get(socket.id);
+    socketToPlayerId.delete(socket.id);
+    if (!playerId) return;
+
+    // Verificar si el jugador tiene otro socket activo (ej. recargó antes de cerrar el anterior)
+    for (const pid of socketToPlayerId.values()) {
+      if (pid === playerId) return;
     }
+
+    const player = state.players.find((p) => p.id === playerId);
+    if (!player) return;
+
+    player.connected = false;
+    broadcastState();
+
+    const prevTimer = disconnectTimers.get(playerId);
+    if (prevTimer) clearTimeout(prevTimer);
+    disconnectTimers.set(
+      playerId,
+      setTimeout(() => {
+        removePlayerPermanently(playerId);
+      }, RECONNECT_GRACE_MS)
+    );
   });
   });
 
@@ -436,7 +536,10 @@ function getLocalIPv4Addresses() {
 async function startStandalone() {
   const app = express();
   const server = http.createServer(app);
-  const io = new Server(server);
+  const io = new Server(server, {
+    pingInterval: 10000,
+    pingTimeout: 25000
+  });
 
   const stopGame = attachStop(app, io, { mountPath: '/', namespace: '/stop' });
 

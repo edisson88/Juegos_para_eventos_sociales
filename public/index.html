@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -128,14 +129,8 @@
     /* Grid de juegos */
     .games-grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
       gap: 20px;
-    }
-
-    @media (max-width: 720px) {
-      .games-grid {
-        grid-template-columns: 1fr;
-      }
     }
 
     .game-card {
@@ -169,6 +164,10 @@
 
     .game-banner.charadas {
       background: linear-gradient(135deg, #2563eb, #e11d48);
+    }
+
+    .game-banner.bingo {
+      background: linear-gradient(135deg, #7c3aed, #0d9488);
     }
 
     .game-title-wrap {
@@ -292,6 +291,10 @@
       background: #2563eb;
     }
 
+    .play-link.bingo {
+      background: #7c3aed;
+    }
+
     footer {
       text-align: center;
       margin-top: 28px;
@@ -300,6 +303,7 @@
     }
   </style>
 </head>
+
 <body>
   <div class="container">
     <section class="hero">
@@ -317,34 +321,34 @@
     </div>
 
     <section class="games-grid">
-      <!-- Tarjeta 1: STOP -->
+      <!-- Tarjeta 3: Bingo de Amigos -->
       <article class="game-card">
-        <div class="game-banner stop">
+        <div class="game-banner bingo">
           <div class="game-title-wrap">
-            <div class="game-icon">✋</div>
+            <div class="game-icon">🧩</div>
             <div>
-              <h2>¡STOP!</h2>
-              <div class="subtitle">Rapidez mental y vocabulario</div>
+              <h2>¡Bingo de Amigos!</h2>
+              <div class="subtitle">Encuentra a alguien que...</div>
             </div>
           </div>
         </div>
         <div class="game-body">
           <p class="game-desc">
-            Escribe palabras por cada categoría que empiecen con la letra sorteada antes que los demás. Incluye validación ortográfica automática en español al presionar STOP.
+            Tablero 5×5 con 25 curiosidades sobre amigos. Selecciona a los participantes en cada casilla, completa las
+            25 primero y grita ¡BINGO! para validarlo en vivo.
           </p>
           <div class="tags">
-            <span class="tag">Todos contra todos</span>
-            <span class="tag">📚 Diccionario español</span>
-            <span class="tag">Categorías editables</span>
+            <span class="tag">Grilla 5×5</span>
+            <span class="tag">Rompehielos</span>
+            <span class="tag">Cartón lleno</span>
           </div>
-          <div id="status-stop" class="live-status">
+          <div id="status-bingo" class="live-status">
             <span><span class="status-dot"></span><span class="status-label">Disponible</span></span>
             <span class="status-players">0 jugadores</span>
           </div>
-          <a href="/stop/" class="play-link stop">Entrar a ¡STOP! →</a>
+          <a href="/bingo/" class="play-link bingo">Entrar a ¡Bingo! →</a>
         </div>
       </article>
-
       <!-- Tarjeta 2: Charadas -->
       <article class="game-card">
         <div class="game-banner charadas">
@@ -358,7 +362,8 @@
         </div>
         <div class="game-body">
           <p class="game-desc">
-            Escoge tu grupo y toma turnos para actuar y adivinar contrarreloj. Juega con combinaciones aleatorias de Sustantivo + Adjetivo o con el banco de categorías y frases propias.
+            Escoge tu grupo y toma turnos para actuar y adivinar contrarreloj. Juega con combinaciones aleatorias de
+            Sustantivo + Adjetivo o con el banco de categorías y frases propias.
           </p>
           <div class="tags">
             <span class="tag">🔵 Grupo A vs 🔴 Grupo B</span>
@@ -372,10 +377,39 @@
           <a href="/charadas/" class="play-link charadas">Entrar a ¡Charadas! →</a>
         </div>
       </article>
+      <!-- Tarjeta 1: STOP -->
+      <article class="game-card">
+        <div class="game-banner stop">
+          <div class="game-title-wrap">
+            <div class="game-icon">✋</div>
+            <div>
+              <h2>¡STOP!</h2>
+              <div class="subtitle">Rapidez mental y vocabulario</div>
+            </div>
+          </div>
+        </div>
+        <div class="game-body">
+          <p class="game-desc">
+            Escribe palabras por cada categoría que empiecen con la letra sorteada antes que los demás. Incluye
+            validación ortográfica automática en español al presionar STOP.
+          </p>
+          <div class="tags">
+            <span class="tag">Todos contra todos</span>
+            <span class="tag">📚 Diccionario español</span>
+            <span class="tag">Categorías editables</span>
+          </div>
+          <div id="status-stop" class="live-status">
+            <span><span class="status-dot"></span><span class="status-label">Disponible</span></span>
+            <span class="status-players">0 jugadores</span>
+          </div>
+          <a href="/stop/" class="play-link stop">Entrar a ¡STOP! →</a>
+        </div>
+      </article>
     </section>
 
     <footer>
-      Tip: Puedes cambiar de juego en cualquier momento usando el botón <strong>← Menú</strong> en la esquina superior izquierda.
+      Tip: Puedes cambiar de juego en cualquier momento usando el botón <strong>← Menú</strong> en la esquina superior
+      izquierda.
     </footer>
   </div>
 
@@ -448,4 +482,5 @@
     });
   </script>
 </body>
+
 </html>

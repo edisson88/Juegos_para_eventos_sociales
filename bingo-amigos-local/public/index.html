@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>¡Bingo de Amigos! - Encuentra a alguien que...</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #7c3aed;
+      --primary-hover: #6d28d9;
+      --primary-soft: #f5f3ff;
+      --primary-border: #ddd6fe;
+      --accent: #0d9488;
+      --success: #16a34a;
+      --success-bg: #dcfce7;
+      --success-border: #86efac;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --danger-border: #fca5a5;
+      --warn: #d97706;
+      --warn-bg: #fef3c7;
+      --shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 14px 12px 32px;
+      line-height: 1.35;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+
+    .back-menu-link {
+      text-decoration: none;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .back-menu-link:hover {
+      background: #f1f5f9;
+    }
+
+    .logo-badge {
+      background: linear-gradient(135deg, #7c3aed, #0d9488);
+      color: #fff;
+      font-weight: 900;
+      font-size: 1rem;
+      padding: 6px 12px;
+      border-radius: 10px;
+      letter-spacing: 0.4px;
+      box-shadow: 0 4px 12px rgba(124, 58, 237, 0.25);
+    }
+
+    .logo h1 {
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+
+    .player-pill {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .star { color: #eab308; }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    .hidden { display: none !important; }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+    }
+
+    .card h2 {
+      font-size: 1.12rem;
+      margin-bottom: 10px;
+    }
+
+    button {
+      font-family: inherit;
+      font-weight: 700;
+      border: none;
+      border-radius: 11px;
+      padding: 10px 16px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover:not(:disabled) { background: #15803d; }
+
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover:not(:disabled) { background: #b91c1c; }
+
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .btn-secondary:hover:not(:disabled) { background: #cbd5e1; }
+
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 0.84rem;
+      border-radius: 9px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+    }
+
+    input[type="text"]:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15);
+    }
+
+    .error-msg {
+      color: var(--danger);
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-top: 8px;
+      min-height: 18px;
+    }
+
+    /* Join Screen */
+    .join-box {
+      max-width: 430px;
+      margin: 34px auto;
+      text-align: center;
+    }
+
+    .join-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    /* Lobby */
+    .lobby-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 720px) {
+      .lobby-grid { grid-template-columns: 1fr; }
+    }
+
+    .player-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .player-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.94rem;
+    }
+
+    .wins-pill {
+      background: #fef3c7;
+      color: #92400e;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+
+    .toggle-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 10px 0 14px;
+    }
+
+    .rule-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .rule-toggle input {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--primary);
+    }
+
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin-top: 12px;
+    }
+
+    /* Progreso en vivo */
+    .progress-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #7c3aed, #16a34a);
+      transition: width 0.2s ease;
+    }
+
+    .race-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .race-chip {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #334155;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .race-chip.leader {
+      background: var(--primary-soft);
+      border-color: var(--primary-border);
+      color: var(--primary-hover);
+    }
+
+    .race-chip.done {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: #14532d;
+    }
+
+    /* Barra de herramientas del tablero (modo vista + pincel rápido) */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .view-switch {
+      display: inline-flex;
+      background: #f1f5f9;
+      padding: 3px;
+      border-radius: 10px;
+      gap: 3px;
+    }
+
+    .view-switch button {
+      padding: 6px 11px;
+      font-size: 0.82rem;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .view-switch button.active {
+      background: #fff;
+      color: var(--text);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    .brush-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+
+    .brush-box.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+    }
+
+    .brush-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    .brush-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .brush-chip {
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.83rem;
+      font-weight: 700;
+      background: #fff;
+      color: var(--text);
+      border: 1.5px solid var(--border);
+    }
+
+    .brush-chip.selected {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 3px 10px rgba(124, 58, 237, 0.28);
+    }
+
+    /* Grilla Bingo 5x5 */
+    .bingo-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .bingo-grid.list-mode {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .bingo-cell {
+      background: #ffffff;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 8px;
+      min-height: 108px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.14s ease, background 0.14s ease;
+      position: relative;
+      user-select: none;
+    }
+
+    .bingo-cell:hover {
+      border-color: #a78bfa;
+    }
+
+    .bingo-cell:active {
+      transform: scale(0.97);
+    }
+
+    .bingo-cell.filled {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+    }
+
+    .bingo-cell.rejected {
+      background: var(--danger-bg);
+      border-color: var(--danger);
+    }
+
+    .bingo-cell.rejected .cell-name-badge {
+      background: var(--danger);
+      color: #fff;
+      text-decoration: line-through;
+    }
+
+    .bingo-cell.readonly {
+      cursor: default;
+    }
+
+    .bingo-cell.readonly:hover {
+      border-color: var(--border);
+    }
+
+    .bingo-cell.filled.readonly:hover {
+      border-color: var(--success-border);
+    }
+
+    .cell-question {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .cell-name-badge {
+      width: 100%;
+      padding: 4px 6px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      background: #15803d;
+      color: #fff;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .cell-placeholder {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #94a3b8;
+    }
+
+    /* Modo Lista (para pantallas pequeñas si el usuario lo prefiere) */
+    .bingo-grid.list-mode .bingo-cell {
+      min-height: auto;
+      flex-direction: row;
+      justify-content: space-between;
+      text-align: left;
+      padding: 12px 14px;
+      gap: 12px;
+    }
+
+    .bingo-grid.list-mode .cell-question {
+      font-size: 0.95rem;
+      flex: 1;
+    }
+
+    .bingo-grid.list-mode .cell-name-badge {
+      width: auto;
+      max-width: 150px;
+      padding: 5px 11px;
+      font-size: 0.85rem;
+      flex-shrink: 0;
+    }
+
+    /* Ajustes compactos para 5x5 en celulares estrechos */
+    @media (max-width: 600px) {
+      .bingo-grid:not(.list-mode) {
+        gap: 5px;
+      }
+
+      .bingo-grid:not(.list-mode) .bingo-cell {
+        min-height: 92px;
+        padding: 6px 4px;
+        border-radius: 9px;
+      }
+
+      .bingo-grid:not(.list-mode) .cell-question {
+        font-size: 0.65rem;
+        line-height: 1.18;
+        display: -webkit-box;
+        -webkit-line-clamp: 4;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      .bingo-grid:not(.list-mode) .cell-name-badge {
+        font-size: 0.65rem;
+        padding: 2px 4px;
+        border-radius: 6px;
+      }
+
+      .bingo-grid:not(.list-mode) .cell-placeholder {
+        font-size: 0.62rem;
+      }
+    }
+
+    /* Botón ¡BINGO! */
+    .bingo-cta-wrap {
+      margin-top: 16px;
+      position: sticky;
+      bottom: 10px;
+      z-index: 10;
+    }
+
+    .btn-bingo {
+      width: 100%;
+      padding: 16px;
+      font-size: 1.2rem;
+      letter-spacing: 0.8px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #16a34a, #0d9488);
+      color: #fff;
+      box-shadow: 0 10px 24px rgba(22, 163, 74, 0.35);
+    }
+
+    .btn-bingo.ready-pulse {
+      animation: pulseBingo 1.1s infinite;
+    }
+
+    @keyframes pulseBingo {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.015); }
+    }
+
+    /* Banner verificación / ganador */
+    .hero-banner {
+      border-radius: 14px;
+      padding: 18px;
+      color: #fff;
+      text-align: center;
+      margin-bottom: 14px;
+      background: linear-gradient(135deg, #7c3aed, #0d9488);
+    }
+
+    .hero-banner.win {
+      background: linear-gradient(135deg, #16a34a, #0d9488);
+    }
+
+    .hero-banner .headline {
+      font-size: 1.45rem;
+      font-weight: 900;
+      margin-top: 4px;
+    }
+
+    /* Modal / Bottom Sheet táctil para elegir amigo o editar pregunta */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 100;
+      padding: 12px;
+    }
+
+    @media (min-width: 640px) {
+      .modal-backdrop {
+        align-items: center;
+      }
+    }
+
+    .modal-sheet {
+      background: #fff;
+      width: 100%;
+      max-width: 500px;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 22px 50px rgba(15, 23, 42, 0.3);
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+
+    .modal-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .modal-tag {
+      background: var(--primary-soft);
+      color: var(--primary-hover);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .modal-close {
+      background: #f1f5f9;
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+    }
+
+    .modal-question {
+      font-size: 1.18rem;
+      font-weight: 900;
+      color: var(--text);
+      margin-bottom: 14px;
+      line-height: 1.3;
+    }
+
+    .picker-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .picker-btn {
+      padding: 12px 10px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 2px solid var(--border);
+      color: var(--text);
+      font-weight: 800;
+      font-size: 0.94rem;
+      text-align: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .picker-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .picker-btn.selected {
+      background: var(--success-bg);
+      border-color: var(--success);
+      color: #14532d;
+    }
+
+    .reserve-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    .reserve-btn {
+      text-align: left;
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .reserve-btn:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">
+        <a id="backMenuLink" href="/" class="back-menu-link hidden" title="Volver al menú de juegos">← Menú</a>
+        <span class="logo-badge">🧩 BINGO AMIGOS</span>
+        <h1>Encuentra a alguien que...</h1>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+        <div id="meBadge" class="player-pill hidden"></div>
+        <button type="button" id="leaveGameBtn" class="btn-secondary btn-sm hidden" style="border-radius: 999px;">Salir</button>
+      </div>
+    </header>
+
+    <!-- Pantalla 1: Ingreso -->
+    <section id="joinScreen" class="card join-box">
+      <h2>Entrar al Bingo de Amigos</h2>
+      <p class="muted">Escribe tu nombre para aparecer en la lista de participantes y recibir tu cartón 5×5.</p>
+      <form id="joinForm" class="join-form">
+        <input
+          type="text"
+          id="nicknameInput"
+          placeholder="Tu nombre (ej: Sofía)"
+          maxlength="20"
+          autocomplete="off"
+          required
+        />
+        <button type="submit" class="btn-primary">Entrar a la sala</button>
+      </form>
+      <div id="joinError" class="error-msg"></div>
+    </section>
+
+    <!-- Pantalla 2: Sala de espera -->
+    <section id="lobbyScreen" class="hidden">
+      <div class="lobby-grid">
+        <div class="card">
+          <h2>Participantes (<span id="playerCount">0</span>)</h2>
+          <p class="muted" style="margin-bottom: 10px;">Todos los que entren aquí aparecerán como opciones para seleccionar en las casillas.</p>
+          <ul id="lobbyPlayerList" class="player-list"></ul>
+        </div>
+
+        <div class="card">
+          <h2>Reglas de la partida</h2>
+          <div id="hostLobbyControls" class="hidden">
+            <div class="toggle-list">
+              <label class="rule-toggle">
+                <input type="checkbox" id="allowSelfCheck" />
+                Permitir seleccionarse a sí mismo en las casillas
+              </label>
+              <label class="rule-toggle">
+                <input type="checkbox" id="shufflePerPlayerCheck" />
+                Desordenar las 25 casillas distinto para cada jugador
+              </label>
+            </div>
+            <div class="actions-row">
+              <button type="button" id="startGameBtn" class="btn-primary">▶ Iniciar Bingo</button>
+              <button type="button" id="shuffleBoardBtn" class="btn-secondary">🔀 Mezclar con reserva (33)</button>
+              <button type="button" id="resetDefaultBoardBtn" class="btn-secondary">↺ Original (25)</button>
+            </div>
+          </div>
+          <div id="guestLobbyInfo" class="hidden">
+            <p id="guestRulesSummary" class="muted" style="margin-bottom: 10px;"></p>
+            <p class="muted">Esperando a que el anfitrión (★) inicie el Bingo...</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="progress-header" style="margin-bottom: 8px;">
+          <h2 style="margin-bottom: 0;">Tablero 5×5 actual (25 preguntas)</h2>
+          <span id="lobbyBoardHint" class="muted"></span>
+        </div>
+        <div id="lobbyBoardPreview" class="bingo-grid"></div>
+      </div>
+    </section>
+
+    <!-- Pantalla 3: Jugando -->
+    <section id="playingScreen" class="hidden">
+      <div class="card" style="padding: 14px 16px;">
+        <div class="progress-header">
+          <div>
+            <strong>Tu avance: <span id="myProgressText">0 / 25</span></strong>
+            <span class="muted"> · Ronda <span id="roundNumberText">1</span></span>
+          </div>
+          <div id="hostPlayingExtras" class="hidden">
+            <button type="button" id="playingBackLobbyBtn" class="btn-secondary btn-sm">Volver a sala</button>
+          </div>
+        </div>
+        <div class="progress-bar-bg">
+          <div id="myProgressBar" class="progress-bar-fill"></div>
+        </div>
+        <div id="raceChips" class="race-chips"></div>
+      </div>
+
+      <div class="card" style="padding: 14px 12px;">
+        <div class="toolbar">
+          <span class="muted" style="font-size: 0.84rem;">
+            Toca cualquier casilla para leer la pregunta y elegir un amigo.
+          </span>
+          <div class="view-switch">
+            <button type="button" id="viewGridBtn" class="active">▦ 5×5</button>
+            <button type="button" id="viewListBtn">☰ Lista</button>
+          </div>
+        </div>
+
+        <div id="brushBox" class="brush-box">
+          <div class="brush-title-row">
+            <span id="brushStatusText">🖌️ Pincel rápido (opcional): toca un amigo para marcar varias casillas seguidas</span>
+            <button type="button" id="clearBrushBtn" class="btn-secondary btn-sm hidden">✕ Quitar pincel</button>
+          </div>
+          <div id="brushChips" class="brush-chips"></div>
+        </div>
+
+        <div id="playingGrid" class="bingo-grid"></div>
+
+        <div class="bingo-cta-wrap">
+          <button type="button" id="claimBingoBtn" class="btn-bingo" disabled>
+            Completa las 25 casillas para gritar ¡BINGO!
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pantalla 4: Verificación de ¡BINGO! -->
+    <section id="verifyingScreen" class="card hidden">
+      <div class="hero-banner">
+        <div style="font-size: 0.85rem; font-weight: 800; opacity: 0.9;">VERIFICACIÓN EN VIVO</div>
+        <div id="verifyHeadline" class="headline">🎉 ¡Alguien gritó BINGO!</div>
+      </div>
+
+      <p id="verifyHint" class="muted" style="margin-bottom: 12px;"></p>
+
+      <div id="verifyGrid" class="bingo-grid"></div>
+
+      <div id="hostVerifyActions" class="actions-row hidden" style="margin-top: 16px;">
+        <button type="button" id="confirmBingoBtn" class="btn-success">🏆 Confirmar ¡BINGO! y Ganador</button>
+        <button type="button" id="rejectBingoBtn" class="btn-danger">↩️ Devolver a la partida</button>
+      </div>
+      <p id="guestVerifyMsg" class="muted hidden" style="margin-top: 14px;">
+        Esperando a que el anfitrión (★) confirme o rechace el cartón...
+      </p>
+    </section>
+
+    <!-- Pantalla 5: Ganador -->
+    <section id="finishedScreen" class="card hidden">
+      <div class="hero-banner win">
+        <div style="font-size: 2.6rem; line-height: 1;">🏆</div>
+        <div id="winnerHeadline" class="headline">¡Ganador!</div>
+        <div style="font-size: 0.92rem; opacity: 0.92; margin-top: 4px;">Completó y validó las 25 casillas del Bingo de Amigos</div>
+      </div>
+
+      <div id="hostFinishedActions" class="actions-row hidden" style="margin-bottom: 16px; justify-content: center;">
+        <button type="button" id="nextRoundShuffleBtn" class="btn-primary">🔀 Nueva ronda (mezclar 33 preguntas)</button>
+        <button type="button" id="nextRoundSameBtn" class="btn-secondary">🔁 Repetir mismo tablero</button>
+        <button type="button" id="finishedBackLobbyBtn" class="btn-secondary">Volver a sala</button>
+      </div>
+      <p id="guestFinishedMsg" class="muted hidden" style="text-align: center; margin-bottom: 14px;">
+        Esperando a que el anfitrión (★) inicie otra ronda...
+      </p>
+
+      <h2 style="margin-bottom: 8px;">Cartón ganador</h2>
+      <div id="winnerGrid" class="bingo-grid"></div>
+    </section>
+  </div>
+
+  <!-- Modal táctil: Seleccionar amigo para una casilla -->
+  <div id="cellPickerModal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-top">
+        <span id="pickerModalTag" class="modal-tag">Casilla</span>
+        <button type="button" id="closePickerModalBtn" class="modal-close">✕</button>
+      </div>
+      <div id="pickerModalQuestion" class="modal-question"></div>
+      <p class="muted" style="margin-bottom: 10px;">Selecciona a la persona que cumple esta descripción:</p>
+      <div id="pickerOptionsGrid" class="picker-grid"></div>
+      <button type="button" id="pickerClearBtn" class="btn-secondary hidden" style="width: 100%;">
+        🗑️ Quitar nombre de esta casilla
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal de anfitrión en Lobby: Editar o intercambiar una pregunta con la reserva -->
+  <div id="editQuestionModal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-top">
+        <span id="editModalTag" class="modal-tag">Editar casilla</span>
+        <button type="button" id="closeEditModalBtn" class="modal-close">✕</button>
+      </div>
+      <form id="editQuestionForm" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px;">
+        <label for="editQuestionInput" style="font-weight: 700; font-size: 0.9rem;">Texto de la casilla:</label>
+        <input type="text" id="editQuestionInput" maxlength="90" autocomplete="off" required />
+        <button type="submit" class="btn-primary">Guardar cambio</button>
+      </form>
+      <div id="reserveSwapBlock">
+        <p style="font-weight: 700; font-size: 0.9rem;">O cámbiala por una de las preguntas de reserva:</p>
+        <div id="reserveSwapList" class="reserve-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io('/bingo');
+    const backMenuLink = document.getElementById('backMenuLink');
+    if (backMenuLink && window.location.pathname.startsWith('/bingo')) {
+      backMenuLink.classList.remove('hidden');
+    }
+
+    const STORAGE_CLIENT_ID_KEY = 'partyGames.clientId';
+    const STORAGE_NICKNAME_KEY = 'partyGames.nickname';
+    const STORAGE_BINGO_JOINED_KEY = 'partyGames.bingo.joined';
+
+    function getOrCreateClientId() {
+      try {
+        let id = localStorage.getItem(STORAGE_CLIENT_ID_KEY);
+        if (!id) {
+          id =
+            (window.crypto && crypto.randomUUID && crypto.randomUUID()) ||
+            `p-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+          localStorage.setItem(STORAGE_CLIENT_ID_KEY, id);
+        }
+        return id;
+      } catch (_) {
+        return `p-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      }
+    }
+
+    function safeGetStorage(key) {
+      try {
+        return localStorage.getItem(key);
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function safeSetStorage(key, val) {
+      try {
+        if (val === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, val);
+      } catch (_) {}
+    }
+
+    const clientId = getOrCreateClientId();
+    let myId = clientId;
+    let myName = safeGetStorage(STORAGE_NICKNAME_KEY) || '';
+    let joined = false;
+    let shouldAutoJoin = safeGetStorage(STORAGE_BINGO_JOINED_KEY) === '1' && Boolean(myName);
+    let currentState = null;
+    let viewMode = 'grid'; // 'grid' | 'list'
+    let activeBrushId = null;
+    let openCellIndex = null;
+    let openEditBoardIndex = null;
+
+    // DOM refs
+    const meBadge = document.getElementById('meBadge');
+    const leaveGameBtn = document.getElementById('leaveGameBtn');
+    const joinScreen = document.getElementById('joinScreen');
+    const lobbyScreen = document.getElementById('lobbyScreen');
+    const playingScreen = document.getElementById('playingScreen');
+    const verifyingScreen = document.getElementById('verifyingScreen');
+    const finishedScreen = document.getElementById('finishedScreen');
+
+    const joinForm = document.getElementById('joinForm');
+    const nicknameInput = document.getElementById('nicknameInput');
+    const joinError = document.getElementById('joinError');
+
+    const playerCount = document.getElementById('playerCount');
+    const lobbyPlayerList = document.getElementById('lobbyPlayerList');
+    const hostLobbyControls = document.getElementById('hostLobbyControls');
+    const guestLobbyInfo = document.getElementById('guestLobbyInfo');
+    const guestRulesSummary = document.getElementById('guestRulesSummary');
+    const allowSelfCheck = document.getElementById('allowSelfCheck');
+    const shufflePerPlayerCheck = document.getElementById('shufflePerPlayerCheck');
+    const startGameBtn = document.getElementById('startGameBtn');
+    const shuffleBoardBtn = document.getElementById('shuffleBoardBtn');
+    const resetDefaultBoardBtn = document.getElementById('resetDefaultBoardBtn');
+    const lobbyBoardHint = document.getElementById('lobbyBoardHint');
+    const lobbyBoardPreview = document.getElementById('lobbyBoardPreview');
+
+    const myProgressText = document.getElementById('myProgressText');
+    const roundNumberText = document.getElementById('roundNumberText');
+    const myProgressBar = document.getElementById('myProgressBar');
+    const raceChips = document.getElementById('raceChips');
+    const hostPlayingExtras = document.getElementById('hostPlayingExtras');
+    const playingBackLobbyBtn = document.getElementById('playingBackLobbyBtn');
+    const viewGridBtn = document.getElementById('viewGridBtn');
+    const viewListBtn = document.getElementById('viewListBtn');
+    const brushBox = document.getElementById('brushBox');
+    const brushStatusText = document.getElementById('brushStatusText');
+    const clearBrushBtn = document.getElementById('clearBrushBtn');
+    const brushChips = document.getElementById('brushChips');
+    const playingGrid = document.getElementById('playingGrid');
+    const claimBingoBtn = document.getElementById('claimBingoBtn');
+
+    const verifyHeadline = document.getElementById('verifyHeadline');
+    const verifyHint = document.getElementById('verifyHint');
+    const verifyGrid = document.getElementById('verifyGrid');
+    const hostVerifyActions = document.getElementById('hostVerifyActions');
+    const guestVerifyMsg = document.getElementById('guestVerifyMsg');
+    const confirmBingoBtn = document.getElementById('confirmBingoBtn');
+    const rejectBingoBtn = document.getElementById('rejectBingoBtn');
+
+    const winnerHeadline = document.getElementById('winnerHeadline');
+    const hostFinishedActions = document.getElementById('hostFinishedActions');
+    const guestFinishedMsg = document.getElementById('guestFinishedMsg');
+    const nextRoundShuffleBtn = document.getElementById('nextRoundShuffleBtn');
+    const nextRoundSameBtn = document.getElementById('nextRoundSameBtn');
+    const finishedBackLobbyBtn = document.getElementById('finishedBackLobbyBtn');
+    const winnerGrid = document.getElementById('winnerGrid');
+
+    const cellPickerModal = document.getElementById('cellPickerModal');
+    const pickerModalTag = document.getElementById('pickerModalTag');
+    const closePickerModalBtn = document.getElementById('closePickerModalBtn');
+    const pickerModalQuestion = document.getElementById('pickerModalQuestion');
+    const pickerOptionsGrid = document.getElementById('pickerOptionsGrid');
+    const pickerClearBtn = document.getElementById('pickerClearBtn');
+
+    const editQuestionModal = document.getElementById('editQuestionModal');
+    const editModalTag = document.getElementById('editModalTag');
+    const closeEditModalBtn = document.getElementById('closeEditModalBtn');
+    const editQuestionForm = document.getElementById('editQuestionForm');
+    const editQuestionInput = document.getElementById('editQuestionInput');
+    const reserveSwapBlock = document.getElementById('reserveSwapBlock');
+    const reserveSwapList = document.getElementById('reserveSwapList');
+
+    function isHost() {
+      return Boolean(currentState && myId && currentState.hostId === myId);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getEligibleTargets(state) {
+      if (!state) return [];
+      const allowSelf = Boolean(state.settings && state.settings.allowSelf);
+      if (allowSelf || state.players.length <= 1) {
+        return state.players;
+      }
+      return state.players.filter((p) => p.id !== myId);
+    }
+
+    function closePickerModal() {
+      openCellIndex = null;
+      cellPickerModal.classList.add('hidden');
+    }
+
+    function closeEditModal() {
+      openEditBoardIndex = null;
+      editQuestionModal.classList.add('hidden');
+    }
+
+    function openCellPicker(cellIndex) {
+      if (!currentState || currentState.phase !== 'playing') return;
+      const cell = currentState.myBoard[cellIndex];
+      if (!cell) return;
+
+      openCellIndex = cellIndex;
+      const row = Math.floor(cellIndex / 5) + 1;
+      const col = (cellIndex % 5) + 1;
+      pickerModalTag.textContent = `Fila ${row} · Col ${col}${cell.category ? ' · ' + cell.category : ''}`;
+      pickerModalQuestion.textContent = cell.text;
+
+      const targets = getEligibleTargets(currentState);
+      pickerOptionsGrid.innerHTML = '';
+
+      targets.forEach((p) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isSelected = cell.targetId === p.id;
+        btn.className = `picker-btn${isSelected ? ' selected' : ''}`;
+        btn.textContent = `${isSelected ? '✓ ' : ''}${p.name}${p.id === myId ? ' (Tú)' : ''}`;
+        btn.addEventListener('click', () => {
+          socket.emit('set-cell', { cellIndex, targetId: p.id });
+          closePickerModal();
+        });
+        pickerOptionsGrid.appendChild(btn);
+      });
+
+      pickerClearBtn.classList.toggle('hidden', !cell.targetName);
+      cellPickerModal.classList.remove('hidden');
+    }
+
+    function openEditQuestionModal(boardIndex) {
+      if (!currentState || !isHost() || currentState.phase !== 'lobby') return;
+      const q = currentState.board[boardIndex];
+      if (!q) return;
+
+      openEditBoardIndex = boardIndex;
+      const row = Math.floor(boardIndex / 5) + 1;
+      const col = (boardIndex % 5) + 1;
+      editModalTag.textContent = `Casilla Fila ${row} · Col ${col}`;
+      editQuestionInput.value = q.text;
+
+      const reserve = currentState.reserve || [];
+      reserveSwapBlock.classList.toggle('hidden', reserve.length === 0);
+      reserveSwapList.innerHTML = '';
+      reserve.forEach((rq, rIdx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'reserve-btn';
+        btn.textContent = `⇄ ${rq.text}`;
+        btn.addEventListener('click', () => {
+          socket.emit('swap-question', { boardIndex, reserveIndex: rIdx });
+          closeEditModal();
+        });
+        reserveSwapList.appendChild(btn);
+      });
+
+      editQuestionModal.classList.remove('hidden');
+    }
+
+    function renderLobby(state) {
+      const host = isHost();
+      playerCount.textContent = state.players.length;
+
+      const sorted = [...state.players].sort((a, b) => b.wins - a.wins);
+      lobbyPlayerList.innerHTML = sorted
+        .map((p) => {
+          const star = p.isHost ? '<span class="star" title="Anfitrión">★</span> ' : '';
+          const you = p.id === myId ? ' <span class="muted">(Tú)</span>' : '';
+          const wins = p.wins > 0 ? `<span class="wins-pill">🏆 ${p.wins}</span>` : '';
+          return `<li class="player-item"><span>${star}${escapeHtml(p.name)}${you}</span>${wins}</li>`;
+        })
+        .join('');
+
+      hostLobbyControls.classList.toggle('hidden', !host);
+      guestLobbyInfo.classList.toggle('hidden', host);
+
+      const s = state.settings || { allowSelf: false, shufflePerPlayer: false };
+      if (host) {
+        allowSelfCheck.checked = Boolean(s.allowSelf);
+        shufflePerPlayerCheck.checked = Boolean(s.shufflePerPlayer);
+      } else {
+        guestRulesSummary.textContent =
+          `Meta: completar las 25 casillas · ${s.allowSelf ? 'Puedes elegirte a ti mismo' : 'Solo puedes elegir a otros amigos'} · ${s.shufflePerPlayer ? 'Orden aleatorio por jugador' : 'Mismo tablero para todos'}.`;
+      }
+
+      lobbyBoardHint.textContent = host
+        ? 'Haz clic en cualquier casilla para editarla o cambiarla por una de reserva.'
+        : 'Vista previa de las 25 descripciones.';
+
+      lobbyBoardPreview.innerHTML = '';
+      (state.board || []).forEach((q, idx) => {
+        const tile = document.createElement('div');
+        tile.className = `bingo-cell${host ? '' : ' readonly'}`;
+        tile.innerHTML = `
+          <div class="cell-question">${escapeHtml(q.text)}</div>
+          <div class="cell-placeholder">${host ? '✎ Editar / Cambiar' : `#${idx + 1}`}</div>
+        `;
+        if (host) {
+          tile.addEventListener('click', () => openEditQuestionModal(idx));
+        }
+        lobbyBoardPreview.appendChild(tile);
+      });
+    }
+
+    function renderPlaying(state) {
+      const host = isHost();
+      const filled = state.myFilledCount || 0;
+      const pct = Math.round((filled / 25) * 100);
+
+      myProgressText.textContent = `${filled} / 25`;
+      roundNumberText.textContent = state.roundNumber;
+      myProgressBar.style.width = `${pct}%`;
+      hostPlayingExtras.classList.toggle('hidden', !host);
+
+      // Marcador de carrera en vivo
+      const sorted = [...state.players].sort((a, b) => b.filledCount - a.filledCount);
+      const topCount = sorted.length > 0 ? sorted[0].filledCount : 0;
+      raceChips.innerHTML = sorted
+        .map((p) => {
+          const isDone = p.filledCount >= 25;
+          const isLeader = !isDone && topCount > 0 && p.filledCount === topCount;
+          const cls = `race-chip${isDone ? ' done' : isLeader ? ' leader' : ''}`;
+          return `<span class="${cls}">${escapeHtml(p.name)}${p.id === myId ? ' (Tú)' : ''}: ${p.filledCount}/25</span>`;
+        })
+        .join('');
+
+      // Pincel rápido
+      const targets = getEligibleTargets(state);
+      if (activeBrushId && !targets.some((t) => t.id === activeBrushId)) {
+        activeBrushId = null;
+      }
+
+      const activeBrushPlayer = targets.find((t) => t.id === activeBrushId) || null;
+      brushBox.classList.toggle('active', Boolean(activeBrushPlayer));
+      clearBrushBtn.classList.toggle('hidden', !activeBrushPlayer);
+      brushStatusText.textContent = activeBrushPlayer
+        ? `🖌️ Pincel activo: ${activeBrushPlayer.name} — toca casillas para marcarlas rápido`
+        : '🖌️ Pincel rápido (opcional): toca un amigo para marcar varias casillas seguidas';
+
+      brushChips.innerHTML = '';
+      targets.forEach((p) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `brush-chip${activeBrushId === p.id ? ' selected' : ''}`;
+        btn.textContent = `${p.name}${p.id === myId ? ' (Tú)' : ''}`;
+        btn.addEventListener('click', () => {
+          activeBrushId = activeBrushId === p.id ? null : p.id;
+          renderPlaying(currentState);
+        });
+        brushChips.appendChild(btn);
+      });
+
+      // Grilla 5x5 (o Lista)
+      viewGridBtn.classList.toggle('active', viewMode === 'grid');
+      viewListBtn.classList.toggle('active', viewMode === 'list');
+      playingGrid.classList.toggle('list-mode', viewMode === 'list');
+
+      playingGrid.innerHTML = '';
+      (state.myBoard || []).forEach((cell) => {
+        const tile = document.createElement('button');
+        tile.type = 'button';
+        tile.className = `bingo-cell${cell.targetName ? ' filled' : ''}`;
+        tile.innerHTML = `
+          <div class="cell-question">${escapeHtml(cell.text)}</div>
+          ${
+            cell.targetName
+              ? `<div class="cell-name-badge">✓ ${escapeHtml(cell.targetName)}</div>`
+              : '<div class="cell-placeholder">Tocar +</div>'
+          }
+        `;
+        tile.addEventListener('click', () => {
+          if (activeBrushId) {
+            const nextTarget = cell.targetId === activeBrushId ? null : activeBrushId;
+            socket.emit('set-cell', { cellIndex: cell.cellIndex, targetId: nextTarget });
+          } else {
+            openCellPicker(cell.cellIndex);
+          }
+        });
+        playingGrid.appendChild(tile);
+      });
+
+      // Botón ¡BINGO!
+      const isReady = filled >= 25;
+      claimBingoBtn.disabled = !isReady;
+      claimBingoBtn.classList.toggle('ready-pulse', isReady);
+      claimBingoBtn.textContent = isReady
+        ? '🎉 ¡GRITAR BINGO! (25/25)'
+        : `Te faltan ${25 - filled} ${25 - filled === 1 ? 'casilla' : 'casillas'} para ¡BINGO!`;
+
+      // Si el modal estaba abierto, refrescar sus opciones por si alguien entró
+      if (openCellIndex !== null && !cellPickerModal.classList.contains('hidden')) {
+        openCellPicker(openCellIndex);
+      }
+    }
+
+    function renderVerifying(state) {
+      closePickerModal();
+      const host = isHost();
+      const claim = state.bingoClaim;
+      if (!claim) return;
+
+      const rejectedSet = new Set(claim.rejectedCells || []);
+      verifyHeadline.textContent = `🎉 ¡${claim.playerName} gritó BINGO!`;
+      verifyHint.textContent = host
+        ? 'Comprueba con el grupo cada casilla. Si alguna persona niega la respuesta, haz clic en esa casilla para marcarla ❌ y devuelve el juego.'
+        : `Revisando en vivo el cartón completo de ${claim.playerName}. ¡Confirmen si todo es verdad!`;
+
+      verifyGrid.innerHTML = '';
+      (claim.cells || []).forEach((cell) => {
+        const isRejected = rejectedSet.has(cell.cellIndex);
+        const tile = document.createElement('div');
+        tile.className = `bingo-cell ${isRejected ? 'rejected' : 'filled'}${host ? '' : ' readonly'}`;
+        tile.innerHTML = `
+          <div class="cell-question">${escapeHtml(cell.text)}</div>
+          <div class="cell-name-badge">${isRejected ? '✕ ' : '✓ '}${escapeHtml(cell.targetName || '—')}</div>
+        `;
+        if (host) {
+          tile.title = isRejected ? 'Clic para volver a aceptar' : 'Clic para marcar como inválida';
+          tile.addEventListener('click', () => {
+            socket.emit('toggle-verify-cell', cell.cellIndex);
+          });
+        }
+        verifyGrid.appendChild(tile);
+      });
+
+      hostVerifyActions.classList.toggle('hidden', !host);
+      guestVerifyMsg.classList.toggle('hidden', host);
+
+      if (host) {
+        const badCount = rejectedSet.size;
+        confirmBingoBtn.disabled = badCount > 0;
+        rejectBingoBtn.textContent =
+          badCount > 0
+            ? `↩️ Quitar ${badCount} ${badCount === 1 ? 'casilla inválida' : 'casillas inválidas'} y seguir jugando`
+            : '↩️ Cancelar reclamo y seguir jugando';
+      }
+    }
+
+    function renderFinished(state) {
+      closePickerModal();
+      const host = isHost();
+      const winner = state.winner;
+      if (!winner) return;
+
+      winnerHeadline.textContent = `¡Ganó ${winner.playerName}!`;
+      hostFinishedActions.classList.toggle('hidden', !host);
+      guestFinishedMsg.classList.toggle('hidden', host);
+
+      winnerGrid.innerHTML = '';
+      (winner.cells || []).forEach((cell) => {
+        const tile = document.createElement('div');
+        tile.className = 'bingo-cell filled readonly';
+        tile.innerHTML = `
+          <div class="cell-question">${escapeHtml(cell.text)}</div>
+          <div class="cell-name-badge">✓ ${escapeHtml(cell.targetName || '—')}</div>
+        `;
+        winnerGrid.appendChild(tile);
+      });
+    }
+
+    function render(state) {
+      currentState = state;
+      if (!joined) return;
+
+      const me = state.players.find((p) => p.id === myId);
+      if (me) {
+        meBadge.classList.remove('hidden');
+        leaveGameBtn.classList.remove('hidden');
+        meBadge.innerHTML = `${me.isHost ? '<span class="star">★</span>' : ''} ${escapeHtml(me.name)}${me.wins > 0 ? ` · 🏆 ${me.wins}` : ''}`;
+      }
+
+      joinScreen.classList.add('hidden');
+      lobbyScreen.classList.toggle('hidden', state.phase !== 'lobby');
+      playingScreen.classList.toggle('hidden', state.phase !== 'playing');
+      verifyingScreen.classList.toggle('hidden', state.phase !== 'verifying');
+      finishedScreen.classList.toggle('hidden', state.phase !== 'finished');
+
+      if (state.phase !== 'lobby') {
+        closeEditModal();
+      }
+      if (state.phase !== 'playing') {
+        activeBrushId = null;
+      }
+
+      if (state.phase === 'lobby') renderLobby(state);
+      else if (state.phase === 'playing') renderPlaying(state);
+      else if (state.phase === 'verifying') renderVerifying(state);
+      else if (state.phase === 'finished') renderFinished(state);
+    }
+
+    if (myName) {
+      nicknameInput.value = myName;
+    }
+
+    function performJoin(name, onFail) {
+      socket.emit('join-game', { clientId, name }, (res) => {
+        if (!res || !res.ok) {
+          if (typeof onFail === 'function') onFail((res && res.error) || 'No se pudo entrar.');
+          return;
+        }
+        myId = res.id;
+        myName = name;
+        joined = true;
+        shouldAutoJoin = true;
+        safeSetStorage(STORAGE_NICKNAME_KEY, name);
+        safeSetStorage(STORAGE_BINGO_JOINED_KEY, '1');
+        if (currentState) render(currentState);
+      });
+    }
+
+    // Eventos UI
+    joinForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      joinError.textContent = '';
+      const name = nicknameInput.value.trim();
+      if (!name) {
+        joinError.textContent = 'Por favor escribe tu nombre.';
+        return;
+      }
+      performJoin(name, (err) => {
+        joinError.textContent = err;
+      });
+    });
+
+    leaveGameBtn.addEventListener('click', () => {
+      joined = false;
+      shouldAutoJoin = false;
+      activeBrushId = null;
+      closePickerModal();
+      closeEditModal();
+      safeSetStorage(STORAGE_BINGO_JOINED_KEY, null);
+      socket.emit('leave-game');
+      meBadge.classList.add('hidden');
+      leaveGameBtn.classList.add('hidden');
+      lobbyScreen.classList.add('hidden');
+      playingScreen.classList.add('hidden');
+      verifyingScreen.classList.add('hidden');
+      finishedScreen.classList.add('hidden');
+      joinScreen.classList.remove('hidden');
+    });
+
+    allowSelfCheck.addEventListener('change', () => {
+      if (!isHost()) return;
+      socket.emit('update-settings', { allowSelf: allowSelfCheck.checked });
+    });
+
+    shufflePerPlayerCheck.addEventListener('change', () => {
+      if (!isHost()) return;
+      socket.emit('update-settings', { shufflePerPlayer: shufflePerPlayerCheck.checked });
+    });
+
+    startGameBtn.addEventListener('click', () => socket.emit('start-game'));
+    shuffleBoardBtn.addEventListener('click', () => socket.emit('shuffle-board'));
+    resetDefaultBoardBtn.addEventListener('click', () => socket.emit('reset-default-board'));
+
+    viewGridBtn.addEventListener('click', () => {
+      viewMode = 'grid';
+      if (currentState && currentState.phase === 'playing') renderPlaying(currentState);
+    });
+
+    viewListBtn.addEventListener('click', () => {
+      viewMode = 'list';
+      if (currentState && currentState.phase === 'playing') renderPlaying(currentState);
+    });
+
+    clearBrushBtn.addEventListener('click', () => {
+      activeBrushId = null;
+      if (currentState && currentState.phase === 'playing') renderPlaying(currentState);
+    });
+
+    claimBingoBtn.addEventListener('click', () => socket.emit('claim-bingo'));
+    playingBackLobbyBtn.addEventListener('click', () => socket.emit('back-to-lobby'));
+
+    confirmBingoBtn.addEventListener('click', () => socket.emit('confirm-bingo'));
+    rejectBingoBtn.addEventListener('click', () => socket.emit('reject-bingo'));
+
+    nextRoundShuffleBtn.addEventListener('click', () => socket.emit('next-round', { shuffle: true }));
+    nextRoundSameBtn.addEventListener('click', () => socket.emit('next-round', { shuffle: false }));
+    finishedBackLobbyBtn.addEventListener('click', () => socket.emit('back-to-lobby'));
+
+    // Modales
+    closePickerModalBtn.addEventListener('click', closePickerModal);
+    cellPickerModal.addEventListener('click', (e) => {
+      if (e.target === cellPickerModal) closePickerModal();
+    });
+    pickerClearBtn.addEventListener('click', () => {
+      if (openCellIndex === null) return;
+      socket.emit('set-cell', { cellIndex: openCellIndex, targetId: null });
+      closePickerModal();
+    });
+
+    closeEditModalBtn.addEventListener('click', closeEditModal);
+    editQuestionModal.addEventListener('click', (e) => {
+      if (e.target === editQuestionModal) closeEditModal();
+    });
+    editQuestionForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (openEditBoardIndex === null) return;
+      const text = editQuestionInput.value.trim();
+      if (!text) return;
+      socket.emit('edit-question', { boardIndex: openEditBoardIndex, text });
+      closeEditModal();
+    });
+
+    // Socket events
+    socket.on('state-update', (state) => {
+      render(state);
+    });
+
+    socket.on('connect', () => {
+      if ((joined || shouldAutoJoin) && myName) {
+        performJoin(myName);
+      }
+    });
+  </script>
+</body>
+</html>

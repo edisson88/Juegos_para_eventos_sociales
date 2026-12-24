@@ -684,13 +684,20 @@
     }
 
     .actor-controls {
-      display: grid;
-      grid-template-columns: 2fr 1fr;
+      display: flex;
       gap: 10px;
     }
 
+    .actor-controls #guessedBtn {
+      flex: 2;
+    }
+
+    .actor-controls #skipBtn {
+      flex: 1;
+    }
+
     @media (max-width: 520px) {
-      .actor-controls { grid-template-columns: 1fr; }
+      .actor-controls { flex-direction: column; }
     }
 
     .guesser-card {
@@ -804,7 +811,10 @@
         <span class="logo-badge">🎭 ¡CHARADAS!</span>
         <h1>Charadas en Grupo</h1>
       </div>
-      <div id="meBadge" class="player-pill hidden"></div>
+      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+        <div id="meBadge" class="player-pill hidden"></div>
+        <button type="button" id="leaveGameBtn" class="btn-secondary btn-sm hidden" style="border-radius: 999px;">Salir</button>
+      </div>
     </header>
 
     <!-- Marcador global (visible en juego) -->
@@ -934,12 +944,12 @@
               </select>
             </div>
             <div class="setting-field">
-              <label for="skipsSelect">⏭️ Saltos ("Pasar") por turno</label>
+              <label for="skipsSelect">🔄 Cambios de tarjeta por turno</label>
               <select id="skipsSelect">
-                <option value="0">Sin saltos</option>
-                <option value="1">1 salto</option>
-                <option value="2">2 saltos</option>
-                <option value="3">3 saltos</option>
+                <option value="0">Sin cambios</option>
+                <option value="1">1 cambio</option>
+                <option value="2">2 cambios</option>
+                <option value="3">3 cambios</option>
                 <option value="-1">Ilimitados</option>
               </select>
             </div>
@@ -947,10 +957,11 @@
               <label for="targetSelect">🏆 Meta de puntos</label>
               <select id="targetSelect">
                 <option value="0">Libre (sin límite)</option>
+                <option value="5">5 puntos</option>
+                <option value="7">7 puntos</option>
                 <option value="10">10 puntos</option>
                 <option value="15">15 puntos</option>
                 <option value="20">20 puntos</option>
-                <option value="30">30 puntos</option>
               </select>
             </div>
           </div>
@@ -1042,14 +1053,14 @@
         </div>
 
         <div class="actor-controls">
-          <button type="button" id="guessedBtn" class="btn-success btn-lg">✅ ¡Acertaron! (+1)</button>
-          <button type="button" id="skipBtn" class="btn-warn btn-lg">⏭️ Pasar</button>
+          <button type="button" id="guessedBtn" class="btn-success btn-lg">✅ ¡La adivinaron! (+1)</button>
+          <button type="button" id="skipBtn" class="btn-warn btn-lg">🔄 Cambiar</button>
         </div>
 
         <div style="text-align: center; margin-top: 12px;">
           <div id="actorTurnStats" class="turn-stats-pill"></div>
           <div style="margin-top: 10px;">
-            <button type="button" id="endTurnBtn" class="btn-secondary btn-sm">⏹️ Terminar turno</button>
+            <button type="button" id="endTurnBtn" class="btn-secondary btn-sm">❌ No la adivinaron</button>
           </div>
         </div>
       </div>
@@ -1098,9 +1109,9 @@
           Controles de anfitrión (★) — por si el actor tiene las manos ocupadas:
         </p>
         <div class="actions-row" style="justify-content: center; margin-top: 0;">
-          <button type="button" id="hostGuessedBtn" class="btn-success btn-sm">✅ Marcar acierto</button>
-          <button type="button" id="hostSkipBtn" class="btn-warn btn-sm">⏭️ Pasar</button>
-          <button type="button" id="hostEndTurnBtn" class="btn-secondary btn-sm">⏹️ Terminar turno</button>
+          <button type="button" id="hostGuessedBtn" class="btn-success btn-sm">✅ ¡La adivinaron! (+1)</button>
+          <button type="button" id="hostSkipBtn" class="btn-warn btn-sm">🔄 Cambiar</button>
+          <button type="button" id="hostEndTurnBtn" class="btn-secondary btn-sm">❌ No la adivinaron</button>
         </div>
       </div>
     </section>
@@ -1152,20 +1163,60 @@
       backMenuLink.classList.remove('hidden');
     }
 
-    let myId = null;
-    let myName = '';
-    let preferredJoinTeam = null;
+    const STORAGE_CLIENT_ID_KEY = 'partyGames.clientId';
+    const STORAGE_NICKNAME_KEY = 'partyGames.nickname';
+    const STORAGE_CHARADAS_JOINED_KEY = 'partyGames.charadas.joined';
+    const STORAGE_CHARADAS_TEAM_KEY = 'partyGames.charadas.team';
+
+    function getOrCreateClientId() {
+      try {
+        let id = localStorage.getItem(STORAGE_CLIENT_ID_KEY);
+        if (!id) {
+          id =
+            (window.crypto && crypto.randomUUID && crypto.randomUUID()) ||
+            `p-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+          localStorage.setItem(STORAGE_CLIENT_ID_KEY, id);
+        }
+        return id;
+      } catch (_) {
+        return `p-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      }
+    }
+
+    function safeGetStorage(key) {
+      try {
+        return localStorage.getItem(key);
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function safeSetStorage(key, val) {
+      try {
+        if (val === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, val);
+      } catch (_) {}
+    }
+
+    const clientId = getOrCreateClientId();
+    let myId = clientId;
+    let myName = safeGetStorage(STORAGE_NICKNAME_KEY) || '';
+    const savedTeam = safeGetStorage(STORAGE_CHARADAS_TEAM_KEY);
+    let preferredJoinTeam = savedTeam === 'A' || savedTeam === 'B' ? savedTeam : null;
     let joined = false;
+    let shouldAutoJoin = safeGetStorage(STORAGE_CHARADAS_JOINED_KEY) === '1' && Boolean(myName);
     let currentState = null;
-    let serverOffsetMs = 0;
+    let localTurnEndsAt = null;
     let refereePeekOpen = false;
     let lastTurnNumber = null;
     let lastBeepSecond = null;
     let timerInterval = null;
     let audioCtx = null;
+    let wakeLockSentinel = null;
 
     // DOM refs
     const meBadge = document.getElementById('meBadge');
+    const leaveGameBtn = document.getElementById('leaveGameBtn');
     const scoreboard = document.getElementById('scoreboard');
     const scoreBoxA = document.getElementById('scoreBoxA');
     const scoreBoxB = document.getElementById('scoreBoxB');
@@ -1327,10 +1378,37 @@
       }
     }
 
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator && !wakeLockSentinel) {
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+          wakeLockSentinel.addEventListener('release', () => {
+            wakeLockSentinel = null;
+          });
+        }
+      } catch (_) {
+        // Ignorar si el navegador no soporta Wake Lock
+      }
+    }
+
+    function releaseWakeLock() {
+      try {
+        if (wakeLockSentinel) {
+          wakeLockSentinel.release();
+          wakeLockSentinel = null;
+        }
+      } catch (_) {}
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && currentState && currentState.phase === 'acting') {
+        requestWakeLock();
+      }
+    });
+
     function updateTimerVisual() {
-      if (!currentState || currentState.phase !== 'acting' || !currentState.turnEndsAt) return;
-      const nowServer = Date.now() + serverOffsetMs;
-      const remainingMs = Math.max(0, currentState.turnEndsAt - nowServer);
+      if (!currentState || currentState.phase !== 'acting' || !localTurnEndsAt) return;
+      const remainingMs = Math.max(0, localTurnEndsAt - Date.now());
       const remainingSec = Math.ceil(remainingMs / 1000);
       const totalMs = Math.max(1000, currentState.settings.turnDurationSec * 1000);
       const pct = Math.max(0, Math.min(100, (remainingMs / totalMs) * 100));
@@ -1366,9 +1444,9 @@
 
     function formatSkipsLabel(state) {
       const max = state.settings.maxSkips;
-      if (max === -1) return '⏭️ Pasar';
+      if (max === -1) return '🔄 Cambiar';
       const left = Math.max(0, max - state.skipsUsed);
-      return `⏭️ Pasar (${left})`;
+      return `🔄 Cambiar (${left})`;
     }
 
     function canSkip(state) {
@@ -1558,7 +1636,7 @@
       actingEyebrow.textContent = `Turno ${state.turnNumber} · ${activeTeamName}`;
       actingHeadline.textContent = `🎭 Actúa: ${state.actorName || '—'}`;
 
-      const statsText = `✅ Aciertos: ${state.turnStats.guessed}   ·   ⏭️ Pasadas: ${state.turnStats.skipped}`;
+      const statsText = '🎯 1 tarjeta por turno · ¡Adivinen antes de que llegue a 0!';
       actorTurnStats.textContent = statsText;
       guesserTurnStats.textContent = statsText;
       refereeTurnStats.textContent = statsText;
@@ -1568,6 +1646,7 @@
       refereeView.classList.toggle('hidden', state.role !== 'referee' && state.role !== 'spectator');
 
       const card = state.currentCard;
+      const showSkipBtn = state.settings.maxSkips !== 0;
       const allowSkip = canSkip(state);
       const skipLabel = formatSkipsLabel(state);
 
@@ -1583,6 +1662,7 @@
         } else {
           actorCardParts.classList.add('hidden');
         }
+        skipBtn.classList.toggle('hidden', !showSkipBtn);
         skipBtn.textContent = skipLabel;
         skipBtn.disabled = !allowSkip;
       } else if (state.role === 'guesser') {
@@ -1603,10 +1683,12 @@
       const showHostHelper = host && state.role !== 'actor';
       hostActingHelper.classList.toggle('hidden', !showHostHelper);
       if (showHostHelper) {
+        hostSkipBtn.classList.toggle('hidden', !showSkipBtn);
         hostSkipBtn.textContent = skipLabel;
         hostSkipBtn.disabled = !allowSkip;
       }
 
+      requestWakeLock();
       startTimerLoop();
     }
 
@@ -1619,7 +1701,15 @@
 
       summaryBanner.className = `turn-banner ${state.activeTeam}`;
       summaryEyebrow.textContent = `Fin del Turno ${state.turnNumber} · Actuó ${state.actorName || '—'}`;
-      summaryHeadline.textContent = `${activeTeamName}: +${validPoints} ${validPoints === 1 ? 'punto' : 'puntos'}`;
+      if (validPoints > 0) {
+        const bonusTxt =
+          state.turnRemainingOnEnd > 0 ? ` (sobraron ${state.turnRemainingOnEnd}s)` : '';
+        summaryHeadline.textContent = `✅ ¡${activeTeamName} adivinó! (+${validPoints} pt)${bonusTxt}`;
+      } else if (state.turnResult === 'timeout') {
+        summaryHeadline.textContent = `⏱️ ¡Se acabó el tiempo! (${activeTeamName}: 0 pts)`;
+      } else {
+        summaryHeadline.textContent = `❌ No la adivinaron (${activeTeamName}: 0 pts)`;
+      }
 
       const target = state.settings.targetScore;
       const hasWinner =
@@ -1645,11 +1735,13 @@
         turnLogList.innerHTML = state.turnLog
           .map((item) => {
             const statusText = item.valid
-              ? '✅ +1 pt'
+              ? '✅ ¡Adivinada! (+1)'
               : item.status === 'skipped'
-              ? '⏭️ Pasada (0)'
+              ? '🔄 Cambiada (0)'
               : item.status === 'timeout'
               ? '⏱️ Sin tiempo (0)'
+              : item.status === 'missed'
+              ? '❌ No adivinada (0)'
               : '❌ Anulada (0)';
             return `
               <li
@@ -1703,7 +1795,16 @@
 
     function render(state) {
       currentState = state;
-      serverOffsetMs = (state.serverNow || Date.now()) - Date.now();
+      if (state.phase === 'acting') {
+        if (typeof state.turnRemainingMs === 'number') {
+          localTurnEndsAt = Date.now() + state.turnRemainingMs;
+        } else if (state.turnEndsAt) {
+          const offset = (state.serverNow || Date.now()) - Date.now();
+          localTurnEndsAt = Date.now() + Math.max(0, state.turnEndsAt - (Date.now() + offset));
+        }
+      } else {
+        localTurnEndsAt = null;
+      }
 
       if (state.turnNumber !== lastTurnNumber) {
         lastTurnNumber = state.turnNumber;
@@ -1716,6 +1817,11 @@
       const me = getMe();
       if (me) {
         meBadge.classList.remove('hidden');
+        leaveGameBtn.classList.remove('hidden');
+        if (me.team === 'A' || me.team === 'B') {
+          preferredJoinTeam = me.team;
+          safeSetStorage(STORAGE_CHARADAS_TEAM_KEY, me.team);
+        }
         const teamLabel = me.team ? state.teams[me.team].name : 'Sin grupo';
         const dotCls = me.team || 'none';
         meBadge.innerHTML = `
@@ -1743,6 +1849,7 @@
 
       if (state.phase !== 'acting') {
         stopTimerLoop();
+        releaseWakeLock();
       }
 
       if (state.phase === 'lobby') {
@@ -1771,6 +1878,31 @@
       updateJoinTeamButtons();
     });
 
+    if (myName) {
+      nicknameInput.value = myName;
+    }
+    updateJoinTeamButtons();
+
+    function performJoin(name, team, onFail) {
+      socket.emit('join-game', { clientId, name, team }, (res) => {
+        if (!res || !res.ok) {
+          if (typeof onFail === 'function') onFail((res && res.error) || 'No se pudo entrar.');
+          return;
+        }
+        myId = res.id;
+        myName = name;
+        joined = true;
+        shouldAutoJoin = true;
+        safeSetStorage(STORAGE_NICKNAME_KEY, name);
+        safeSetStorage(STORAGE_CHARADAS_JOINED_KEY, '1');
+        if (res.team === 'A' || res.team === 'B') {
+          preferredJoinTeam = res.team;
+          safeSetStorage(STORAGE_CHARADAS_TEAM_KEY, res.team);
+        }
+        if (currentState) render(currentState);
+      });
+    }
+
     joinForm.addEventListener('submit', (e) => {
       e.preventDefault();
       joinError.textContent = '';
@@ -1779,16 +1911,28 @@
         joinError.textContent = 'Por favor escribe tu apodo.';
         return;
       }
-      socket.emit('join-game', { name, team: preferredJoinTeam }, (res) => {
-        if (!res || !res.ok) {
-          joinError.textContent = (res && res.error) || 'No se pudo entrar.';
-          return;
-        }
-        myId = res.id;
-        myName = name;
-        joined = true;
-        if (currentState) render(currentState);
+      performJoin(name, preferredJoinTeam, (err) => {
+        joinError.textContent = err;
       });
+    });
+
+    leaveGameBtn.addEventListener('click', () => {
+      joined = false;
+      shouldAutoJoin = false;
+      stopTimerLoop();
+      releaseWakeLock();
+      safeSetStorage(STORAGE_CHARADAS_JOINED_KEY, null);
+      socket.emit('leave-game');
+      meBadge.classList.add('hidden');
+      leaveGameBtn.classList.add('hidden');
+      scoreboard.classList.add('hidden');
+      lateTeamPicker.classList.add('hidden');
+      lobbyScreen.classList.add('hidden');
+      readyScreen.classList.add('hidden');
+      actingScreen.classList.add('hidden');
+      summaryScreen.classList.add('hidden');
+      gameOverScreen.classList.add('hidden');
+      joinScreen.classList.remove('hidden');
     });
 
     latePickA.addEventListener('click', () => socket.emit('select-team', 'A'));
@@ -1888,13 +2032,9 @@
     });
 
     socket.on('connect', () => {
-      if (joined && myName) {
+      if ((joined || shouldAutoJoin) && myName) {
         const currentTeam = getMe() ? getMe().team : preferredJoinTeam;
-        socket.emit('join-game', { name: myName, team: currentTeam }, (res) => {
-          if (res && res.ok) {
-            myId = res.id;
-          }
-        });
+        performJoin(myName, currentTeam);
       }
     });
   </script>

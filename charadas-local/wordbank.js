@@ -1,6 +1,6 @@
 // Banco de palabras en español para ¡Charadas! Multijugador Local
-// Incluye generador aleatorio de Sustantivo + Adjetivo con concordancia de género
-// y banco curado por categorías.
+// Todas las tarjetas son combinaciones de Sustantivo + Adjetivo o frases/situaciones actuables
+// (nunca una sola palabra suelta).
 
 const NOUNS = [
   // Personas y personajes
@@ -135,17 +135,122 @@ const ADJECTIVES = [
 ];
 
 const CATEGORIES = {
+  acciones: {
+    id: 'acciones',
+    name: 'Acciones y Situaciones',
+    icon: '🏃',
+    items: [
+      'Cambiar un pañal con asco',
+      'Caminar sobre brasas calientes',
+      'Pescar un tiburón enorme',
+      'Hacer una pizza lanzando la masa',
+      'Quedarse sin papel higiénico',
+      'Bañar a un gato furioso',
+      'Matar un mosquito en la oscuridad',
+      'Subir una montaña empinada',
+      'Manejar con mucho sueño',
+      'Tomarse una selfie perfecta',
+      'Armar una carpa con viento fuerte',
+      'Planchar una camisa de afán',
+      'Inflar un globo hasta que explota',
+      'Correr y perder el bus',
+      'Caminar con tacones muy altos',
+      'Comer algo extremadamente picante',
+      'Destapar una botella sin destapador',
+      'Pisar un Lego descalzo',
+      'Cruzar un puente colgante',
+      'Esquivar rayos láser como espía',
+      'Atraparse un dedo con la puerta',
+      'Buscar señal en el celular',
+      'Caminar contra un huracán',
+      'Comer espagueti sin ensuciarse',
+      'Escapar de un enjambre de abejas',
+      'Abrir un frasco muy apretado',
+      'Quedarse encerrado en un ascensor',
+      'Bajar una escalera a oscuras',
+      'Subirse a una montaña rusa',
+      'Pelear con una sombrilla en tormenta',
+      'Saltar en una cama elástica',
+      'Tratar de no quedarse dormido en clase',
+      'Hacer ejercicio con pesas gigantes',
+      'Patinar sobre hielo por primera vez',
+      'Sacar una astilla del dedo',
+      'Intentar atrapar un pez con las manos',
+      'Colarse en una fila sin que se den cuenta',
+      'Bailar salsa en un espacio muy pequeño',
+      'Cargar diez bolsas del supermercado',
+      'Apagar las velas de un pastel gigante'
+    ]
+  },
+  profesiones: {
+    id: 'profesiones',
+    name: 'Personajes en Problemas',
+    icon: '🎭',
+    items: [
+      'Dentista con miedo a la sangre',
+      'Cirujano muy nervioso',
+      'Bombero con la manguera enredada',
+      'Astronauta flotando sin gravedad',
+      'DJ animando una fiesta aburrida',
+      'Árbitro sacando tarjeta roja',
+      'Chef quemando la comida',
+      'Peluquero cortando mal el pelo',
+      'Detective buscando pistas con lupa',
+      'Cajero pasando productos lentísimo',
+      'Piloto aterrizando en tormenta',
+      'Fotógrafo haciendo sonreír a un bebé',
+      'Mesero cargando una bandeja gigante',
+      'Entrenador de gimnasio muy estricto',
+      'Director de orquesta apasionado',
+      'Mago al que le sale mal el truco',
+      'Cantante de ópera rompiendo copas',
+      'Domador de leones asustado',
+      'Mecánico debajo de un carro',
+      'Salvavidas corriendo a rescatar',
+      'Profesor regañando al salón',
+      'Veterinario revisando un perro gigante',
+      'Presentador de noticias con risa',
+      'Escultor tallando una estatua'
+    ]
+  },
+  animales: {
+    id: 'animales',
+    name: 'Animales en Acción',
+    icon: '🐾',
+    items: [
+      'Pingüino resbalando en el hielo',
+      'Canguro peleando boxeo',
+      'Pulpo tocando la batería',
+      'Jirafa tomando agua del suelo',
+      'Camaleón cazando una mosca',
+      'Gorila golpeándose el pecho',
+      'Flamenco perdiendo el equilibrio',
+      'Cocodrilo acechando en el agua',
+      'Murciélago colgando boca abajo',
+      'Oso perezoso cruzando una calle',
+      'Avestruz escondiendo la cabeza',
+      'Elefante asustado por un ratón',
+      'Tiburón nadando alrededor de un bote',
+      'Pavo real abriendo su cola',
+      'Cangrejo caminando de lado',
+      'Rana atrapando un insecto',
+      'Mono pelando un banano',
+      'Perro persiguiendo su propia cola',
+      'Gato arañando un sofá',
+      'Gallina poniendo un huevo gigante',
+      'Oso buscando miel en un árbol',
+      'Caballo saltando obstáculos'
+    ]
+  },
   peliculas: {
     id: 'peliculas',
     name: 'Películas y Series',
     icon: '🎬',
     items: [
-      'Titanic',
       'El Rey León',
       'Harry Potter',
-      'Spider-Man',
+      'El Hombre Araña',
       'Toy Story',
-      'Shrek',
       'Jurassic Park',
       'Buscando a Nemo',
       'Mi Pobre Angelito',
@@ -153,165 +258,21 @@ const CATEGORIES = {
       'El Chavo del 8',
       'Stranger Things',
       'El Juego del Calamar',
-      'Coco',
-      'Encanto',
       'Rápidos y Furiosos',
       'Los Simpson',
       'Dragon Ball',
-      'Avatar',
-      'Frozen',
       'Piratas del Caribe',
-      'Matrix',
-      'Batman',
       'Forrest Gump',
       'Monsters Inc.',
-      'Ratatouille',
-      'Intensamente',
-      'E.T. el Extraterrestre',
-      'Tiburón',
-      'Kung Fu Panda'
-    ]
-  },
-  acciones: {
-    id: 'acciones',
-    name: 'Acciones y Situaciones',
-    icon: '🏃',
-    items: [
-      'Cambiar un pañal',
-      'Caminar sobre brasas',
-      'Pescar un tiburón',
-      'Hacer una pizza',
-      'Quedarse sin papel higiénico',
-      'Bañar a un gato',
-      'Matar un mosquito',
-      'Subir una montaña',
-      'Manejar con sueño',
-      'Tomarse una selfie',
-      'Armar una carpa',
-      'Planchar una camisa',
-      'Inflar un globo gigante',
-      'Perder el bus',
-      'Caminar con tacones',
-      'Comer algo muy picante',
-      'Destapar una botella difícil',
-      'Pisar un Lego descalzo',
-      'Cruzar un puente colgante',
-      'Esquivar rayos láser',
-      'Ordenar un cuarto desordenado',
-      'Atraparse un dedo con la puerta',
-      'Buscar señal en el celular',
-      'Hacer ejercicio en casa',
-      'Caminar contra el viento',
-      'Comer espagueti sin ensuciarse',
-      'Escapar de una abeja',
-      'Abrir un frasco muy apretado',
-      'Quedarse encerrado en un ascensor',
-      'Bajar una escalera a oscuras'
-    ]
-  },
-  profesiones: {
-    id: 'profesiones',
-    name: 'Profesiones y Oficios',
-    icon: '🎭',
-    items: [
-      'Dentista',
-      'Cirujano',
-      'Bombero',
-      'Astronauta',
-      'DJ de discoteca',
-      'Árbitro de fútbol',
-      'Chef de sushi',
-      'Peluquero',
-      'Detective privado',
-      'Cajero de supermercado',
-      'Piloto de avión',
-      'Fotógrafo de bodas',
-      'Mesero con bandeja llena',
-      'Entrenador de gimnasio',
-      'Director de orquesta',
-      'Mago de escenario',
-      'Albañil',
-      'Pintor de retratos',
-      'Cantante de ópera',
-      'Domador de leones',
-      'Mecánico de autos',
-      'Salvavidas',
-      'Conductor de bus',
-      'Profesor estricto',
-      'Veterinario',
-      'Carpintero',
-      'Presentador de noticias',
-      'Escultor'
-    ]
-  },
-  animales: {
-    id: 'animales',
-    name: 'Animales',
-    icon: '🐾',
-    items: [
-      'Pingüino',
-      'Canguro',
-      'Pulpo',
-      'Jirafa',
-      'Camaleón',
-      'Gorila',
-      'Flamenco',
-      'Cocodrilo',
-      'Murciélago',
-      'Oso perezoso',
-      'Avestruz',
-      'Elefante',
-      'Tiburón',
-      'Pavo real',
-      'Cangrejo',
-      'Oso hormiguero',
-      'Rana',
-      'Colibrí',
-      'Serpiente',
-      'León',
-      'Delfín',
-      'Tortuga',
-      'Gallina',
-      'Zorrillo',
-      'Gato',
-      'Caballo',
-      'Búho',
-      'Chimpancé'
-    ]
-  },
-  objetos: {
-    id: 'objetos',
-    name: 'Objetos y Lugares',
-    icon: '📦',
-    items: [
-      'Aspiradora',
-      'Montaña rusa',
-      'Licuadora',
-      'Escaleras eléctricas',
-      'Silla mecedora',
-      'Paracaídas',
-      'Telescopio',
-      'Lavadora',
-      'Cajero automático',
-      'Microondas',
-      'Reloj despertador',
-      'Gimnasio',
-      'Sala de cine',
-      'Aeropuerto',
-      'Playa',
-      'Peluquería',
-      'Hospital',
-      'Biblioteca',
-      'Supermercado',
-      'Estadio de fútbol',
-      'Guitarra eléctrica',
-      'Sombrilla en tormenta',
-      'Máquina de escribir',
-      'Patinete eléctrico',
-      'Cama elástica',
-      'Hamaca',
-      'Tijeras',
-      'Secador de pelo'
+      'Kung Fu Panda',
+      'La Era de Hielo',
+      'El Señor de los Anillos',
+      'Volver al Futuro',
+      'Hombres de Negro',
+      'La Bella y la Bestia',
+      'Los Increíbles',
+      'Mi Villano Favorito',
+      'Tom y Jerry'
     ]
   }
 };
@@ -350,7 +311,6 @@ function generateRandomCombo(usedKeys) {
     }
   }
 
-  // Fallback si ya se usaron muchísimas combinaciones
   const noun = NOUNS[Math.floor(Math.random() * NOUNS.length)];
   const adj = ADJECTIVES[Math.floor(Math.random() * ADJECTIVES.length)];
   const adjText = formatAdjective(adj, noun.gender);
@@ -403,7 +363,6 @@ function drawFromCategories(selectedCategoryIds, customPhrases, usedKeys) {
 
   let available = pool.filter((entry) => !usedKeys.has(entry.key));
   if (available.length === 0) {
-    // Reiniciar solo las claves de categoría/personalizadas usadas
     for (const entry of pool) {
       usedKeys.delete(entry.key);
     }
@@ -423,7 +382,6 @@ function drawCard({ mode, selectedCategories, customPhrases, usedKeys }) {
   if (mode === 'categories') {
     const card = drawFromCategories(selectedCategories, customPhrases, usedKeys);
     if (card) return card;
-    // Si no había categorías ni frases personalizadas seleccionadas, caer a combo
     return generateRandomCombo(usedKeys);
   }
 

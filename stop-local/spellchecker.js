@@ -70,6 +70,47 @@ const ACCENT_MAP = {
   u: ['ú', 'ü']
 };
 
+const PROPER_NOUN_KEYWORDS = [
+  'nombre', 'apellido', 'ciudad', 'pais', 'lugar', 'pueblo', 'municipio',
+  'departamento', 'estado', 'capital', 'cantante', 'artista', 'actor',
+  'actriz', 'famoso', 'famosa', 'personaje', 'marca', 'pelicula', 'serie',
+  'novela', 'equipo', 'cancion', 'banda', 'grupo', 'libro', 'autor'
+];
+
+function isProperNounCategory(categoryName) {
+  if (!categoryName || typeof categoryName !== 'string') return false;
+  const norm = categoryName
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+  const parts = norm.split(/[^a-z]+/).filter(Boolean);
+  return parts.some((part) => PROPER_NOUN_KEYWORDS.includes(part));
+}
+
+function validateProperNoun(rawText) {
+  const trimmed = typeof rawText === 'string' ? rawText.trim() : '';
+  if (!trimmed) {
+    return { valid: false, dictStatus: 'empty', suggestion: null, unknownTokens: [] };
+  }
+  if (/\d/.test(trimmed)) {
+    return { valid: false, dictStatus: 'invalid_chars', suggestion: null, unknownTokens: [] };
+  }
+
+  const tokens = extractTokens(trimmed);
+  const lettersOnly = tokens.join('');
+  if (lettersOnly.length < 2) {
+    return { valid: false, dictStatus: 'too_short', suggestion: null, unknownTokens: [] };
+  }
+
+  // Filtro anti-basura: sin vocales (ej: "dkfjg") o 3+ letras iguales seguidas (ej: "ddddd")
+  if (!/[aeiouáéíóúü]/i.test(lettersOnly) || /(.)\1{2,}/i.test(lettersOnly)) {
+    return { valid: false, dictStatus: 'gibberish', suggestion: null, unknownTokens: [] };
+  }
+
+  return { valid: true, dictStatus: 'proper_noun', suggestion: null, unknownTokens: [] };
+}
+
 let spell = null;
 let ready = false;
 let customWords = new Set();
@@ -336,6 +377,8 @@ function validateAnswer(rawText, options = {}) {
 module.exports = {
   initSpellchecker,
   isReady,
+  isProperNounCategory,
+  validateProperNoun,
   validateAnswer,
   addCustomWord
 };

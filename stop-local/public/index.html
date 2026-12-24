@@ -616,7 +616,10 @@
         <span class="logo-badge">¡STOP!</span>
         <h1>Stop Multijugador</h1>
       </div>
-      <div id="meBadge" class="player-pill hidden"></div>
+      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+        <div id="meBadge" class="player-pill hidden"></div>
+        <button type="button" id="leaveGameBtn" class="btn-secondary hidden" style="padding: 6px 11px; font-size: 0.82rem; border-radius: 999px;">Salir</button>
+      </div>
     </header>
 
     <!-- Pantalla 1: Ingreso -->
@@ -671,7 +674,7 @@
           <div id="hostLobbyRules" class="hidden" style="display: flex; flex-wrap: wrap; gap: 14px;">
             <label class="rule-toggle">
               <input type="checkbox" id="lobbyDictCheck" checked />
-              Validar palabras con diccionario español
+              Validar con diccionario español (omite nombres propios)
             </label>
             <label id="lobbyStrictAccentsLabel" class="rule-toggle">
               <input type="checkbox" id="lobbyStrictAccents" />
@@ -762,15 +765,53 @@
       backMenuLink.classList.remove('hidden');
     }
 
-    let myId = null;
-    let myName = '';
+    const STORAGE_CLIENT_ID_KEY = 'partyGames.clientId';
+    const STORAGE_NICKNAME_KEY = 'partyGames.nickname';
+    const STORAGE_STOP_JOINED_KEY = 'partyGames.stop.joined';
+    const STORAGE_STOP_DRAFT_KEY = 'partyGames.stop.draft';
+
+    function getOrCreateClientId() {
+      try {
+        let id = localStorage.getItem(STORAGE_CLIENT_ID_KEY);
+        if (!id) {
+          id =
+            (window.crypto && crypto.randomUUID && crypto.randomUUID()) ||
+            `p-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+          localStorage.setItem(STORAGE_CLIENT_ID_KEY, id);
+        }
+        return id;
+      } catch (_) {
+        return `p-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      }
+    }
+
+    function safeGetStorage(key) {
+      try {
+        return localStorage.getItem(key);
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function safeSetStorage(key, val) {
+      try {
+        if (val === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, val);
+      } catch (_) {}
+    }
+
+    const clientId = getOrCreateClientId();
+    let myId = clientId;
+    let myName = safeGetStorage(STORAGE_NICKNAME_KEY) || '';
     let joined = false;
+    let shouldAutoJoin = safeGetStorage(STORAGE_STOP_JOINED_KEY) === '1' && Boolean(myName);
     let currentState = null;
     let currentRenderedRound = null;
     let inputsLocked = false;
 
     // Elementos del DOM
     const meBadge = document.getElementById('meBadge');
+    const leaveGameBtn = document.getElementById('leaveGameBtn');
     const joinScreen = document.getElementById('joinScreen');
     const lobbyScreen = document.getElementById('lobbyScreen');
     const playingScreen = document.getElementById('playingScreen');
@@ -859,6 +900,15 @@
       roundNumberText.textContent = state.roundNumber;
       stopBtn.disabled = false;
 
+      const savedDraftRaw = safeGetStorage(STORAGE_STOP_DRAFT_KEY);
+      let savedDraft = null;
+      try {
+        const parsed = savedDraftRaw ? JSON.parse(savedDraftRaw) : null;
+        if (parsed && parsed.roundKey === roundKey && parsed.answers) {
+          savedDraft = parsed.answers;
+        }
+      } catch (_) {}
+
       fieldsContainer.innerHTML = '';
       state.categories.forEach((cat, idx) => {
         const div = document.createElement('div');
@@ -876,6 +926,16 @@
             spellcheck="false"
           />
         `;
+        const inp = div.querySelector('input');
+        if (savedDraft && typeof savedDraft[idx] === 'string') {
+          inp.value = savedDraft[idx];
+        }
+        inp.addEventListener('input', () => {
+          safeSetStorage(
+            STORAGE_STOP_DRAFT_KEY,
+            JSON.stringify({ roundKey, answers: collectCurrentAnswers() })
+          );
+        });
         fieldsContainer.appendChild(div);
       });
 
@@ -967,6 +1027,9 @@
         }
         if (cell.invalidReason === 'invalid_chars') {
           return 'Caracteres inválidos';
+        }
+        if (cell.invalidReason === 'gibberish') {
+          return 'Texto inválido';
         }
         if (cell.invalidReason === 'accent') {
           return cell.suggestion
@@ -1119,6 +1182,7 @@
       const me = state.players.find((p) => p.id === myId);
       if (me) {
         meBadge.classList.remove('hidden');
+        leaveGameBtn.classList.remove('hidden');
         meBadge.innerHTML = `${me.isHost ? '<span class="star">★</span>' : ''} ${escapeHtml(me.name)} · ${me.score} pts`;
       }
 
@@ -1129,12 +1193,49 @@
 
       if (state.phase === 'lobby') {
         currentRenderedRound = null;
+        safeSetStorage(STORAGE_STOP_DRAFT_KEY, null);
         renderLobby(state);
       } else if (state.phase === 'playing') {
         renderPlayingFields(state);
       } else if (state.phase === 'review') {
+        // Si reconectó justo después del STOP con borrador guardado en localStorage, enviarlo automáticamente
+        const roundKey = `${state.roundNumber}-${state.currentLetter}-${state.categories.join('|')}`;
+        const myReviewCells = state.review && state.review.cells && state.review.cells[myId];
+        const allEmpty = Array.isArray(myReviewCells) && myReviewCells.every((c) => c.isEmpty);
+        if (allEmpty) {
+          try {
+            const parsed = JSON.parse(safeGetStorage(STORAGE_STOP_DRAFT_KEY) || 'null');
+            if (parsed && parsed.roundKey === roundKey && parsed.answers) {
+              const hasAny = Object.values(parsed.answers).some((v) => String(v || '').trim());
+              if (hasAny) {
+                safeSetStorage(STORAGE_STOP_DRAFT_KEY, null);
+                socket.emit('submit-answers', parsed.answers);
+              }
+            }
+          } catch (_) {}
+        }
         renderReview(state);
       }
+    }
+
+    if (myName) {
+      nicknameInput.value = myName;
+    }
+
+    function performJoin(name, onFail) {
+      socket.emit('join-game', { clientId, name }, (res) => {
+        if (!res || !res.ok) {
+          if (typeof onFail === 'function') onFail((res && res.error) || 'No se pudo entrar.');
+          return;
+        }
+        myId = res.id;
+        myName = name;
+        joined = true;
+        shouldAutoJoin = true;
+        safeSetStorage(STORAGE_NICKNAME_KEY, name);
+        safeSetStorage(STORAGE_STOP_JOINED_KEY, '1');
+        if (currentState) render(currentState);
+      });
     }
 
     // Eventos UI
@@ -1146,16 +1247,24 @@
         joinError.textContent = 'Por favor escribe tu apodo.';
         return;
       }
-      socket.emit('join-game', name, (res) => {
-        if (!res || !res.ok) {
-          joinError.textContent = (res && res.error) || 'No se pudo entrar.';
-          return;
-        }
-        myId = res.id;
-        myName = name;
-        joined = true;
-        if (currentState) render(currentState);
+      performJoin(name, (err) => {
+        joinError.textContent = err;
       });
+    });
+
+    leaveGameBtn.addEventListener('click', () => {
+      joined = false;
+      shouldAutoJoin = false;
+      currentRenderedRound = null;
+      safeSetStorage(STORAGE_STOP_JOINED_KEY, null);
+      safeSetStorage(STORAGE_STOP_DRAFT_KEY, null);
+      socket.emit('leave-game');
+      meBadge.classList.add('hidden');
+      leaveGameBtn.classList.add('hidden');
+      lobbyScreen.classList.add('hidden');
+      playingScreen.classList.add('hidden');
+      reviewScreen.classList.add('hidden');
+      joinScreen.classList.remove('hidden');
     });
 
     addCategoryForm.addEventListener('submit', (e) => {
@@ -1228,14 +1337,10 @@
       socket.emit('submit-answers', myAnswers);
     });
 
-    // Reconexión automática si el socket se reconecta
+    // Reconexión y reingreso automático al abrir/desbloquear el celular
     socket.on('connect', () => {
-      if (joined && myName) {
-        socket.emit('join-game', myName, (res) => {
-          if (res && res.ok) {
-            myId = res.id;
-          }
-        });
+      if ((joined || shouldAutoJoin) && myName) {
+        performJoin(myName);
       }
     });
   </script>

@@ -6,6 +6,7 @@ const path = require('path');
 
 const { attachStop } = require('./stop-local/server');
 const { attachCharadas } = require('./charadas-local/server');
+const { attachBingoAmigos } = require('./bingo-amigos-local/server');
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = '0.0.0.0';
@@ -26,12 +27,16 @@ function getLocalIPv4Addresses() {
 async function startHubServer() {
   const app = express();
   const server = http.createServer(app);
-  const io = new Server(server);
+  const io = new Server(server, {
+    pingInterval: 10000,
+    pingTimeout: 25000
+  });
 
   const menuNsp = io.of('/menu');
 
   let stopGame = null;
   let charadasGame = null;
+  let bingoGame = null;
 
   function buildGamesPayload() {
     const ips = getLocalIPv4Addresses();
@@ -53,6 +58,13 @@ async function startHubServer() {
           path: '/charadas/',
           ...(charadasGame
             ? charadasGame.getSummary()
+            : { playersCount: 0, phase: 'lobby', phaseLabel: 'Disponible' })
+        },
+        {
+          id: 'bingo',
+          path: '/bingo/',
+          ...(bingoGame
+            ? bingoGame.getSummary()
             : { playersCount: 0, phase: 'lobby', phaseLabel: 'Disponible' })
         }
       ]
@@ -81,6 +93,12 @@ async function startHubServer() {
   charadasGame = attachCharadas(app, io, {
     mountPath: '/charadas',
     namespace: '/charadas',
+    onStatusChange: broadcastMenuStatus
+  });
+
+  bingoGame = attachBingoAmigos(app, io, {
+    mountPath: '/bingo',
+    namespace: '/bingo',
     onStatusChange: broadcastMenuStatus
   });
 
@@ -113,6 +131,7 @@ async function startHubServer() {
     console.log('  ──────────────────────────────────────────────────────────');
     console.log(`  ✋ ¡STOP!:          http://localhost:${PORT}/stop`);
     console.log(`  🎭 ¡Charadas!:      http://localhost:${PORT}/charadas`);
+    console.log(`  🧩 ¡Bingo Amigos!:  http://localhost:${PORT}/bingo`);
     console.log(line + '\n');
   });
 }

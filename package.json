@@ -9,7 +9,8 @@
   "scripts": {
     "start": "node server.js",
     "stop": "node stop-local/server.js",
-    "charadas": "node charadas-local/server.js"
+    "charadas": "node charadas-local/server.js",
+    "bingo": "node bingo-amigos-local/server.js"
   },
   "dependencies": {
     "dictionary-es": "^4.0.0",

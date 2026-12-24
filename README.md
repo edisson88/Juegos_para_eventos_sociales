@@ -9,6 +9,7 @@ Desplegado en Render para jugar desde cualquier celular o computador con interne
 - **Menú principal:** https://juegos-para-eventos-sociales.onrender.com
 - **✋ ¡STOP!:** https://juegos-para-eventos-sociales.onrender.com/stop
 - **🎭 ¡Charadas!:** https://juegos-para-eventos-sociales.onrender.com/charadas
+- **🧩 ¡Bingo de Amigos!:** https://juegos-para-eventos-sociales.onrender.com/bingo
 
 > *Nota:* Al estar en el plan gratuito de Render, si nadie ha entrado en los últimos 15 minutos, la primera carga puede tardar ~30–50 segundos mientras despierta el servidor.
 
@@ -27,9 +28,13 @@ Juegos_para_eventos_sociales/
 │   ├── server.js
 │   ├── spellchecker.js
 │   └── public/
-└── charadas-local/    # Juego ¡Charadas! por equipos (/charadas)
+├── charadas-local/    # Juego ¡Charadas! por equipos (/charadas)
+│   ├── server.js
+│   ├── wordbank.js
+│   └── public/
+└── bingo-amigos-local/# Juego ¡Bingo de Amigos! "Encuentra a alguien que..." (/bingo)
     ├── server.js
-    ├── wordbank.js
+    ├── questions.js
     └── public/
 ```
 
@@ -59,8 +64,9 @@ En la consola aparecerá la URL de tu red Wi-Fi (por ejemplo `http://192.168.x.x
 - **Menú principal:** `http://<tu-ip>:3000/`
 - **¡STOP!:** `http://<tu-ip>:3000/stop`
 - **¡Charadas!:** `http://<tu-ip>:3000/charadas`
+- **¡Bingo de Amigos!:** `http://<tu-ip>:3000/bingo`
 
-*(También puedes lanzar cada juego por separado con `npm run stop` o `npm run charadas`.)*
+*(También puedes lanzar cada juego por separado con `npm run stop`, `npm run charadas` o `npm run bingo`.)*
 
 ## Juegos disponibles
 
@@ -105,6 +111,20 @@ Juego multijugador de **Charadas por equipos** (**Grupo A** vs **Grupo B**) en r
   - **🎲 Sustantivo + Adjetivo aleatorio:** Combina sustantivos y adjetivos con concordancia de género en español (ej. *Elefante borracho*, *Abuela karateca*).
   - **🗂️ Banco por Categorías:** Películas y Series, Acciones y Situaciones, Profesiones, Animales, Objetos y Lugares, más frases personalizadas del grupo.
   - **🔀 Mixto:** Combina ambos modos en cada turno.
+
+### ¡Bingo de Amigos! (`bingo-amigos-local`)
+
+Juego rompehielos **"Encuentra a alguien que..."** en formato tablero **5×5** (25 casillas).
+
+1. Inicia el menú unificado (`npm start`) o solo este juego con:
+
+   ```bash
+   npm run bingo
+   ```
+
+2. Todos los jugadores entran con su nombre y aparecen automáticamente como opciones seleccionables.
+3. En cada casilla puedes **tocar para abrir la pregunta completa y elegir al amigo**, o activar el **pincel rápido** arriba para marcar varias casillas de la misma persona con un solo toque (se puede repetir la misma persona).
+4. Quien llene las **25/25 casillas** grita **🎉 ¡BINGO!**: todos ven su cartón completo en vivo para comprobarlo, y el anfitrión (★) puede confirmar al ganador o anular casillas falsas para seguir jugando.
 
 ## Cómo agregar un nuevo juego
 
